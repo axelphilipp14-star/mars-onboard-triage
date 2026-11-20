@@ -20,10 +20,10 @@ Status: **H** = hypothesis (value chosen by us, to be justified or revised in wr
 
 | ID | Requirement | Threshold | Status | Verification |
 | --- | --- | --- | --- | --- |
-| R1 | Baseline reproduces the published DoMars16k test accuracy | within ±3 pts of the paper's value | TBD (paper value to fetch) | Test, 3 seeds, 95% CI |
-| R2 | No leakage between train and test | 0 source CTX images shared between splits | H | Inspection script on file names / metadata |
+| R1 | Baseline reproduces the published DoMars16k result on the **original** split | DenseNet-161 pre-trained: test micro-F1 (= accuracy) within ±3 pts of **93.62 %** | S (paper value) / H (±3 window) | Test, 3 seeds, 95% CI (notebook 01, E1) |
+| R2 | No leakage between train and test | 0 source CTX images shared between splits | H | `src/verify_split.py` — original split FAILS (AN-001); group split passes |
 | R3 | Triage beats a random downlink order | at a 20 % downlink budget, recall of priority classes ≥ 0.8 (random ≈ 0.2) | H | Analysis on held-out test set, 3 seeds |
-| R4 | Model fits an on-board budget | ≤ 5 MB of weights (INT8) | H (source a real on-board memory budget) | Inspection |
+| R4 | Model fits an on-board budget | ≤ 5 MB of weights (INT8) | H — context: CubeSat COTS computers have 16–64 MB of RAM (arXiv 2603.20174); DenseNet-161 (~26 MB INT8) does not fit | Inspection |
 | R5 | Radiation robustness | ≤ 1 pt accuracy loss at the sourced Mars-orbit upset rate over one scrub interval | TBD (rate to source) | Test, ≥ 60 trials, 95% CI |
 | R6 | Reproducibility | a fresh Kaggle run reproduces headline numbers within their CI | — | Demonstration |
 | R7 | Traceability | every published number names its source or the artifact that produced it | — | Inspection before publishing |
@@ -33,11 +33,14 @@ Rules: a threshold is never lowered silently. If a requirement cannot be met, we
 ## Sources vs hypotheses
 | Item | Value | Type | Source / note |
 | --- | --- | --- | --- |
-| DoMars16k size | 16,150 samples, 15 classes, 200×200 px (~1.2 km), CTX ~6 m/px, 70/20/10 split | S | Wilhelm et al., Remote Sensing 2020, doi:10.3390/rs12233981; Zenodo 4291940 |
+| DoMars16k size | 16,150 samples from 163 CTX images, 15 classes, 200×200 px greyscale (~1.2 km), 70/20/10 split drawn per patch | S | Wilhelm et al., Remote Sensing 2020, doi:10.3390/rs12233981; Zenodo 4291940 (data.zip md5 6457e1fa…) |
+| DoMars16k licence | CC BY 4.0 (data and paper) — redistribution and derived work allowed with attribution | S | Zenodo 4291940; Crossref metadata of the paper |
+| Published best result | DenseNet-161 pre-trained on ImageNet: micro-F1 93.62, macro-F1 93.44 (test, 1,614 patches) | S | Paper Table 4, reproduced in `images/f1_table.png` of github.com/thowilh/geomars |
+| Authors' protocol | resize 224, ImageNet norm, no augmentation, SGD 0.01 m 0.9, batch 64, 30 epochs, best-val checkpoint | S | github.com/thowilh/geomars `src/training.py` |
 | HiRISE capture vs downlink | up to 28 Gb per image in ~6 s; MRO returned 100 Tb in its first 4 years | S | McEwen et al. (JGR 2007); NASA JPL (2010) |
 | LEO commercial memory upset rate | ~1e-6 upsets/bit/day | S | Alsat-1 in-orbit observations (IEEE) |
-| Mars-orbit upset rate | TBD | TBD | to source (phase A) |
-| On-board memory budget | TBD | TBD | to source, e.g. Φ-sat-1 (Myriad 2) |
+| Mars-orbit upset rate | TBD | TBD | to source in week 2 (not found in two searches on 20/11); fallback = sourced range + sensitivity script |
+| On-board memory budget | 16–64 MB RAM for COTS CubeSat computers (context, not a Mars orbiter value) | S (partial) | arXiv 2603.20174; Mars-orbiter value still to source |
 | Priority classes | TBD (candidates: gullies, slope streaks, channels) | H | justify from planetary-science literature |
 
 ## Phases and gates

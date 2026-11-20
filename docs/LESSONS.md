@@ -5,3 +5,5 @@ Each lesson links to the anomaly report or evidence that taught it. Lessons carr
 - Number format matters more than size: BF16 is as fragile as FP32 per unit of radiation; INT8 barely moves. (project 9 phase 2, 3 seeds × 20 trials)
 - NaNs under FP16 come from the computation, not from storage.
 - Clipping weights to the clean per-layer maximum restores ~97.8 % accuracy for all floating formats.
+
+- **Split by the unit of independence.** DoMars16k cuts many patches from each source image and splits per patch: 100 % of test patches share a source image with train. Name the independent unit before splitting, and calibrate the leak check on a known-leaky split. → AN-001

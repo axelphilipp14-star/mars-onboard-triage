@@ -1,0 +1,26 @@
+{
+  "n_samples": 16150,
+  "n_per_split": {
+    "train": 11305,
+    "val": 3231,
+    "test": 1614
+  },
+  "n_ctx_total": 163,
+  "n_ctx_per_split": {
+    "train": 163,
+    "val": 157,
+    "test": 148
+  },
+  "ctx_shared_between_splits": {
+    "train&val": 157,
+    "train&test": 148,
+    "val&test": 145
+  },
+  "test_patches_whose_ctx_is_in_train": 1614,
+  "test_patches_overlapping_a_train_patch": 195,
+  "overlap_fraction_median": 0.0524,
+  "overlap_ge_50pct": 7,
+  "same_position_in_two_splits": 0,
+  "R2_threshold": "0 CTX images shared between splits",
+  "R2_pass": false
+}
