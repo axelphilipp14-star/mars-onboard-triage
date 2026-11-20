@@ -20,7 +20,7 @@ Status: **H** = hypothesis (value chosen by us, to be justified or revised in wr
 
 | ID | Requirement | Threshold | Status | Verification |
 | --- | --- | --- | --- | --- |
-| R1 | Baseline reproduces the published DoMars16k result on the **original** split | DenseNet-161 pre-trained: test micro-F1 (= accuracy) within ±3 pts of **93.62 %** | S (paper value) / H (±3 window) | Test, 3 seeds, 95% CI (notebook 01, E1) |
+| R1 | Baseline reproduces the published DoMars16k result on the **original** split | DenseNet-161 pre-trained: test micro-F1 (= accuracy) within ±3 pts of **93.62 %** | S (paper value) / H (±3 window) | Test, 3 seeds, 95% CI (notebook 01, E1) — **PASS 20/11: 93.80 ± 1.41** |
 | R2 | No leakage between train and test | 0 source CTX images shared between splits | H | `src/verify_split.py` — original split FAILS (AN-001); group split passes |
 | R3 | Triage beats a random downlink order | at a 20 % downlink budget, recall of priority classes ≥ 0.8 (random ≈ 0.2) | H | Analysis on held-out test set, 3 seeds |
 | R4 | Model fits an on-board budget | ≤ 5 MB of weights (INT8) | H — context: CubeSat COTS computers have 16–64 MB of RAM (arXiv 2603.20174); DenseNet-161 (~26 MB INT8) does not fit | Inspection |
