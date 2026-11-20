@@ -4,7 +4,7 @@ Source: Kaggle kernel `axelphilippe/notebook8c921dc061`, version 1 ("Phase B bas
 GPU T4 x2, latest container (Python 3.13.16, torch 2.11.0+cu130). Status: "Successfully ran in 13010.9s".
 Both training queues exited with code 0. Full per-run artifacts (metrics.json, test_predictions.csv,
 train_log.csv, best.pt) are in that version's Output (`results/`, `results_small.zip`, 363,708 bytes).
-Transcribed by Claude from the log page on 2026-11-20 21:25 Paris; to be replaced by the raw zip.
+Transcribed from the log on 2026-11-20 21:25 Paris; raw `results/all_runs.csv` copied verbatim from the Kaggle output viewer at 21:52 into `nb01_v1_all_runs.csv` (summary recomputed from it: identical).
 
 Pre-training checks (log lines 19–77): original split → 1,614/1,614 test patches share a CTX image with
 train, 195 overlap a train patch, R2 FAIL. Group split md5 7f132a537d31c456c9b75cae6fc8fd22 = repo copy; R2 PASS.
