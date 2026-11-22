@@ -23,7 +23,7 @@ Status: **H** = hypothesis (value chosen by us, to be justified or revised in wr
 | R1 | Baseline reproduces the published DoMars16k result on the **original** split | DenseNet-161 pre-trained: test micro-F1 (= accuracy) within ±3 pts of **93.62 %** | S (paper value) / H (±3 window) | Test, 3 seeds, 95% CI (notebook 01, E1) — **PASS 20/11: 93.80 ± 1.41** |
 | R2 | No leakage between train and test | 0 source CTX images shared between splits | H | `src/verify_split.py` — original split FAILS (AN-001); group split passes |
 | R3 | Triage beats a random downlink order | at a 20 % downlink budget, recall of priority classes ≥ 0.8 (random ≈ 0.2) | H | Analysis on held-out test set, 3 seeds |
-| R4 | Model fits an on-board budget | ≤ 5 MB of weights (INT8) | H — context: CubeSat COTS computers have 16–64 MB of RAM (arXiv 2603.20174); DenseNet-161 (~26 MB INT8) does not fit | Inspection |
+| R4 | Model fits an on-board budget | ≤ 5 MB of weights (INT8) | H — context: CubeSat COTS computers have 16–64 MB of RAM (arXiv 2603.20174); DenseNet-161 (~26 MB INT8) does not fit | Inspection — **PASS 22/11: 1.53 MB** |
 | R5 | Radiation robustness | ≤ 1 pt accuracy loss at the sourced Mars-orbit upset rate over one scrub interval | TBD (rate to source) | Test, ≥ 60 trials, 95% CI |
 | R6 | Reproducibility | a fresh Kaggle run reproduces headline numbers within their CI | — | Demonstration |
 | R7 | Traceability | every published number names its source or the artifact that produced it | — | Inspection before publishing |

@@ -98,7 +98,7 @@ Règle : ce qui tue un réseau, ce n'est pas le nombre de flips, c'est la taille
 
 **Ta tâche :** choisis et écris en une ligne pour chaque point :
 1. L'entraînement avec flips (sans effet mesurable) : on le garde comme « testé, sans effet » ou on le coupe ?
-2. La tempête solaire (R5 tient seulement si on nettoie la mémoire souvent) : on le présente comme un échec, une condition, ou une piste ?
+2. La tempête solaire (R5 tient seulement si on nettoie la mémoire toutes les heures ; 12 h ne suffit pas) : on le présente comme un échec, une condition, ou une piste ?
 3. L'ordre de la vidéo : la fuite d'abord, ou le tri d'images d'abord ?
 
 **Tu rends :** une ligne par point dans `docs/A_TRANCHER.md` (section « Réponses d'Axel »).
