@@ -10,3 +10,7 @@ Mis à jour : 22/11/2026. Rien n'est bloqué en attendant : le travail continue 
 | 4 | Accès en écriture GitHub pour cette session (refusé le 21/11) | autoriser / pousser toi-même | Autoriser : les commits locaux (5 depuis le 21/11) ne sont pas encore sur GitHub | Sauvegarde du dépôt |
 
 ## Réponses d'Axel
+- 2026-11-23 14:58 — #1 : garder « testé, sans effet » (3 lignes dans le rapport et la vidéo).
+- 2026-11-23 14:58 — #2 : les deux à la fois — présenté comme une **condition** (tient en tempête si la mémoire est nettoyée toutes les heures) **et** comme un **échec** de l'exigence telle qu'écrite (nettoyage 12 h / 24 h : perte 1,0–2,4 pts > 1 pt).
+- 2026-11-23 14:58 — #3 : le tri d'abord, la fuite en rebondissement vers le premier tiers.
+- 2026-11-23 14:58 — #4 : Axel autorise l'accès en écriture GitHub pour pousser.
