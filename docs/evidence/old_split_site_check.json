@@ -1,0 +1,13 @@
+{
+  "n_rows": 16150,
+  "duplicated_files": 0,
+  "ctx_in_more_than_one_split": 0,
+  "site_tags_in_more_than_one_split": 14,
+  "neighbouring_sites_in_different_splits": 53,
+  "n_per_split": {
+    "train": 11322,
+    "val": 3207,
+    "test": 1621
+  },
+  "R2_site_pass": false
+}

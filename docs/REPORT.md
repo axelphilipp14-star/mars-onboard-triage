@@ -1,172 +1,214 @@
-# Which images should a Mars orbiter send home first? A 1.5 MB triage network, a data leak, and radiation
+# Which images should a Mars orbiter send home first? A 1.5 MB triage network, two data leaks, and radiation
 
-**Draft v0.1 — 23 Nov 2026.** Axel Philippe. Not yet independently reviewed. Every number below names the evidence file it comes from (`docs/evidence/`), as required by R7.
+**Draft v0.2 — 24 Nov 2026.** Axel Philippe. Changes since v0.1: all headline numbers moved to the site-level split (AN-002, notebook 09b); fixes for the independent review `docs/REVIEW_v0.1.md` (status of each item in `docs/REVIEW_v0.1_STATUS.md`). Not yet re-reviewed.
+
+**Traceability (R7).** Measured numbers name their file in `docs/evidence/`. Numbers from the literature are listed, with location in the source, in `docs/evidence/literature_sources.md`. Numbers we computed rather than measured are marked *(computed)*; statements we inferred are marked *(inferred)*. One item is still open: the class-code check (§5).
 
 ## Summary
 
-A Mars orbiter captures far more images than its radio link can send. We trained a small convolutional network (MobileNetV3-Small, 1.53 MB of INT8 weights) to classify 15 Martian landforms on the public DoMars16k dataset, and used its output to order the downlink queue so that slope landforms (gullies, slope streaks, mass wasting) are sent first.
+A Mars orbiter captures far more images than its radio link can send. We trained a small convolutional network (MobileNetV3-Small, 1.53 M parameters) to classify 15 Martian landforms on the public DoMars16k dataset, and used its output to order the downlink queue so that slope landforms (gullies, slope streaks, mass wasting) are sent first.
 
 Four findings:
 
-1. **The published benchmark leaks.** Every test patch of DoMars16k comes from a large CTX image that also supplies training patches; 195 test patches even overlap a training patch. Re-splitting by source image lowers the reference DenseNet-161 from 93.8 % to 84.3 % (−9.5 points).
-2. **A tiny model is enough.** On the leak-free split, MobileNetV3-Small reaches 82.8 ± 2.8 % accuracy, within the uncertainty of DenseNet-161, with 17 times less memory.
-3. **The triage works.** With 20 % of images downlinked, 96.8 ± 1.5 % of slope landforms are sent, against 20 % for a random order.
-4. **Radiation tolerance depends on number format and memory scrubbing, not on fault-aware training.** Raw FP32 weights collapse after a handful of bit-flips; INT8 or range-clipped weights lose ≤ 1 point at quiet-Sun upset rates with daily scrubbing, and during the worst recorded solar storm only if memory is scrubbed every hour. Training with injected flips gave no measurable gain over the same extra training without flips.
+1. **The published benchmark leaks, twice.** Every DoMars16k test patch comes from a CTX image that also supplies training patches. Re-splitting by source image lowers DenseNet-161 from 93.8 % to 84.3 %. That split still leaked: the same places on Mars, imaged twice, were in training and test. Re-splitting by site lowers MobileNetV3-Small from 82.8 % to 75.9 %.
+2. **The triage beats a random order by a wide margin.** On the site-level test split (1,603 patches, 15.3 % slope landforms), sending the model's top 20 % delivers 92.8 ± 2.9 % of the slope landforms; a random order delivers 20 %.
+3. **Radiation tolerance depends on number format and memory scrubbing.** Raw FP32 weights collapse after about 50 bit-flips. With INT8 or range-clipped weights, the loss stays ≤ 1 point at quiet-Sun upset rates with daily scrubbing, and on the worst day in SOHO's record (14 Jul 2000) with hourly scrubbing. With 12 h or 24 h scrubbing on that day, the requirement fails (1.1 to 2.3 points). Intervals of 2 to 11 h were not measured.
+4. **Fault-aware training showed no detectable effect** in the one configuration we tested; the gain we first saw came from extra training epochs.
 
 ## 1. Problem
 
-The HiRISE camera on Mars Reconnaissance Orbiter can produce up to 28 Gb for one image in about 6 seconds, while MRO returned about 100 Tb in its first four years (McEwen et al., JGR 2007; NASA JPL 2010). The radio delay of several minutes rules out choosing images from Earth in real time. An on-board model that ranks images by scientific value would let the most useful ones reach Earth first.
+The HiRISE camera on Mars Reconnaissance Orbiter can acquire up to 28 Gb in as little as 6 seconds (McEwen et al. 2007). MRO as a whole passed 100 Tb of returned data only at the end of its fourth year at Mars (NASA JPL 2010). The radio delay of several minutes rules out choosing images from Earth in real time. An on-board model that ranks images by scientific value would let the most useful ones reach Earth first.
 
-Such a model must also survive radiation. Mars has no global magnetic field: galactic cosmic rays and solar particles flip bits in memory, including the bits that store the network's weights.
+Such a model must also survive radiation. Galactic cosmic rays and solar particles flip bits in memory, including the bits that store the network's weights.
 
-**Question:** can a network small enough for an orbiter computer rank images so that priority landforms are downlinked first, and keep doing so under realistic Mars-orbit bit-flip rates?
+**Question:** can a network small enough for an orbiter computer rank images so that priority landforms are downlinked first, and keep doing so under Mars-orbit bit-flip rates?
 
 ## 2. Requirements
 
 | ID | Requirement | Threshold | Result |
 | --- | --- | --- | --- |
-| R1 | Reproduce the published result on the original split | DenseNet-161 within ±3 pts of 93.62 % | **Pass**: 93.80 ± 1.41 % |
-| R2 | No train/test leakage | 0 shared source CTX images | Original split **fails** (all 1,614 test patches); our split passes |
-| R3 | Triage beats a random order | recall of priority landforms ≥ 0.8 at a 20 % budget | **Pass**: 0.968 ± 0.015 |
-| R4 | Fits an on-board budget | ≤ 5 MB INT8 weights | **Pass**: 1.53 MB |
-| R5 | Radiation robustness | ≤ 1 pt accuracy loss at the Mars-orbit upset rate over one scrub interval | **Conditional** (see §6) |
-| R6 | Reproducibility | a fresh run reproduces headline numbers within their CI | **Pass**: E4 retrained in five separate Kaggle runs gave the same per-seed accuracies |
-| R7 | Traceability | every number names its source or artifact | this report |
+| R1 | Reproduce the published result on the original split | DenseNet-161 within ±3 pts of 93.62 % | **Pass**: 93.80 ± 1.41 % (`kaggle_nb01_v1_results.md`) |
+| R2 | No train/test leakage | 0 shared source CTX images (tightened on 23/11 to: 0 shared CTX images, 0 shared site tags, 0 neighbouring sites across splits) | **Pass** on the site split (`site_split_check.json`). Original split fails (1,614 of 1,614 test patches); source-image split fails the site check (14 shared site tags, 53 neighbouring pairs, `old_split_site_check.json`) |
+| R3 | Triage beats a random order | recall of priority landforms ≥ 0.8 at a 20 % budget | **Pass**: 0.928 ± 0.029, site split, baseline INT8, no flips (`kaggle_nb09b_v1_results.md`) |
+| R4 | Fits an on-board budget | ≤ 5 MB INT8 weights | **Pass (estimate)**: 1.53 MB at 1 byte per parameter; not a serialised file, activations not counted (`fault_model_counts.md`) |
+| R5 | Radiation robustness | ≤ 1 pt accuracy loss at the Mars-orbit upset rate over one scrub interval | **Fail as written** (storm day, 12 h / 24 h scrub). **Pass**: quiet Sun + daily scrub; storm day + hourly scrub. Waiver W-01 (`00_CADRAGE.md`) |
+| R6 | Reproducibility | a fresh run reproduces headline numbers within their CI | **Partial**: E4 per-seed accuracies identical in nb01 and nb02 (source-image split). Site-split numbers come from one run (nb09b) |
+| R7 | Traceability | every number names its source or artifact | **Not yet met**: class-code check open (§5) |
 
-Thresholds for R3, R4 and R5 are our own choices (hypotheses), fixed before measuring and not changed afterwards.
+**When each threshold was fixed.** R1, R2, R3 (threshold 0.8 at 20 %) and R4 were written on 20 Nov, before any training. Two free parameters were chosen after seeing data:
 
-## 3. Data and the leak
+- R3 priority classes: "TBD" until 21 Nov; first run with gullies, mass wasting and channels (91.5 %, nb02); changed the same day to gullies, slope streaks and mass wasting (96.8 %, nb04) after we found we had misread the code `fss`. The new set was chosen after the first result was known.
+- R5: the Mars rate was sourced on 22 Nov, after the bit-flip sweep of 21 Nov (nb02). The scrub intervals (1, 12, 24 h) and the pass rule (upper end of the 95 % CI ≤ 1 pt) were first written in notebook 06 on 22 Nov.
 
-DoMars16k (Wilhelm et al., Remote Sensing 2020, doi:10.3390/rs12233981; CC BY 4.0) contains 16,150 greyscale patches of 200 × 200 pixels cut from 163 CTX images, labelled into 15 landform classes. The authors split train, validation and test **per patch**.
+No threshold was lowered. The site-split runs (nb09b, 23 Nov) used all these definitions unchanged.
 
-Because neighbouring patches of one CTX image share lighting, terrain and noise, a per-patch split lets the model see the "same place" in training and test. We checked this from the file names, which encode the source CTX product and the patch centre (`src/check_leakage.py`):
+## 3. Data and the two leaks
 
-- 1,614 of 1,614 original test patches share their source CTX image with training patches;
-- 195 overlap a training patch spatially (evidence: `leakage_original_split.json`).
+DoMars16k (Wilhelm et al. 2020, CC BY 4.0) contains 16,150 greyscale patches of 200 × 200 pixels cut from 163 CTX images, labelled into 15 landform classes. The authors split train, validation and test **per patch**. The Mars-Bench benchmark (Purohit et al. 2025) keeps that partition.
 
-We re-split by source image (`src/make_group_split.py`; one CTX image goes entirely to train, validation or test), checked by an independent script that correctly rejects the original split (`src/verify_split.py`, `leakage_group_split_seed0.json`). The public Mars-Bench benchmark (NeurIPS 2025) keeps the original split.
+File names encode the source CTX product and the patch centre, so leaks can be checked (`src/check_leakage.py`).
+
+**Leak 1: same image (AN-001).** All 1,614 original test patches share their source CTX image with training patches; 195 overlap a training patch on the ground (`leakage_original_split.json`). We re-split by source image (`src/make_group_split.py`), checked by a script that rejects the original split (`src/verify_split.py`).
+
+**Leak 2: same place (AN-002, found by the independent review).** CTX images the same places more than once. In the source-image split, 10 of 24 test CTX images share their site tag (rounded centre latitude/longitude) with a training or validation image: 536 of 1,621 test patches, 114 of 285 priority patches. We merged site tags within 3° of latitude and 1° of longitude into 79 site groups and assigned whole groups to one split (`src/make_site_split.py`, md5 `89d518e5…`). `src/verify_site_split.py` recomputes the sites from the file names, passes on the new split and fails on the old one.
+
+The 3° / 1° window is our choice (H). Real image footprints were not checked; this would need the CTX footprints from PDS.
 
 ## 4. Models (phase B)
 
-Authors' protocol: input resized to 224, ImageNet normalisation, no augmentation, SGD lr 0.01 momentum 0.9, batch 64, 30 epochs, best validation checkpoint. Three seeds per setting; 95 % confidence intervals are Student-t over seeds (n = 3) and do not include test-set sampling error (about ±1.8 pts binomial at n ≈ 1,620).
+Authors' protocol: input resized to 224, ImageNet normalisation, no augmentation, SGD lr 0.01 momentum 0.9, batch 64, 30 epochs, best validation checkpoint. Three seeds per setting. **Confidence intervals** in this report are 95 % Student-t over the 3 per-seed means (t = 4.30); when there are trials, they are averaged inside each seed first. They exclude test-sampling error (about ±2 pts binomial at n ≈ 1,600) and Monte Carlo error.
 
-| Run | Model | Split | Test accuracy | INT8 size |
+| Run | Model | Split | Test accuracy | Parameters |
 | --- | --- | --- | --- | --- |
-| E1 | DenseNet-161 | original (leaky) | 93.80 ± 1.41 % | 26.5 MB |
-| E2 | DenseNet-161 | by source image | 84.29 ± 1.84 % | 26.5 MB |
-| E3 | ResNet-18 | by source image | 83.32 ± 2.20 % | 11.2 MB |
-| E4 | MobileNetV3-Small | by source image | 82.81 ± 2.76 % | 1.53 MB |
+| E1 | DenseNet-161 | original (leaky) | 93.80 ± 1.41 % | 26.5 M |
+| E2 | DenseNet-161 | by source image | 84.29 ± 1.84 % | 26.5 M |
+| E3 | ResNet-18 | by source image | 83.32 ± 2.20 % | 11.2 M |
+| E4 | MobileNetV3-Small | by source image | 82.81 ± 2.76 % | 1.53 M |
+| E4' | MobileNetV3-Small | **by site** | **75.88 ± 2.10 %** | 1.53 M |
 
-Source: `kaggle_nb01_v1_results.md`. The leak inflates the reference by 9.5 points. On the honest split, the 17× smaller E4 is within the uncertainty of DenseNet-161, so E4 is the flight model for the rest of the study.
+Sources: `kaggle_nb01_v1_results.md` (E1–E4), `kaggle_nb09b_v1_results.md` (E4', seeds 75.36 / 75.42 / 76.86).
 
-## 5. Triage rule (phase C)
+Re-splitting by source image lowers DenseNet-161 by 9.5 points; re-splitting by site lowers MobileNetV3-Small by another 6.9 points. We attribute most of each drop to the leak, but each comparison also changes the test set (1,614 → 1,621 → 1,603 patches, different class mix) and the training set. **DenseNet-161 was not re-run on the site split** (the Kaggle GPU queue blocked it for more than 3 h), so the size of the second leak on the published reference is unknown.
+
+On the source-image split, MobileNetV3-Small is 1.5 points below DenseNet-161 with 17× fewer parameters; DenseNet wins on 2 of 3 seeds, and 3 seeds cannot tell whether the gap is real. We chose MobileNetV3-Small as the flight model because it fits R4; DenseNet-161 (about 26.5 MB at 1 byte per parameter) does not.
+
+## 5. Triage rule (phases C and D)
 
 **Rule.** For each image, the score is the sum of the predicted probabilities of the priority classes. Images are downlinked in decreasing score order. Recall at budget *b* is the share of true priority images inside the first *b* % of the queue; a random order gives *b*.
 
-**Priority classes.** Gullies (`fsg`), slope streaks (`fse`) and mass wasting (`fss`): the paper's "slope feature landforms", chosen because they record processes that are still active. Code-to-name mapping from the dataset's `mapping.json` on Hugging Face (gremlin97/domars16k); to be cross-checked against Table 2 of the paper before publication. They are 285 of the 1,621 test patches (17.6 %).
+**Priority classes.** Gullies (`fsg`), slope streaks (`fse`) and mass wasting (`fss`), the paper's slope landforms. HiRISE monitoring shows present-day activity in gullies and other slopes (Dundas et al. 2015; Dundas et al. 2021), which is why they are worth sending first. **Open (blocking):** the code-to-name mapping comes from a third-party file (`mapping.json`, Hugging Face `gremlin97/domars16k`) and has not yet been checked against Table 2 of Wilhelm et al. One code was misread once already.
 
-| Budget | 5 % | 10 % | 20 % | 30 % | 50 % |
-| --- | --- | --- | --- | --- | --- |
-| Model order | 28.4 % | 56.7 % | **96.8 %** | 99.5 % | 100 % |
-| Best possible | 28.4 % | 56.8 % | 100 % | 100 % | 100 % |
-| Random order | 5 % | 10 % | 20 % | 30 % | 50 % |
+**Result on the site split** (`kaggle_nb09b_v1_results.md`, baseline INT8, no flips): 245 of 1,603 test patches are priority (15.3 %, `site_test_reuse.json`). At a 20 % budget, recall = **92.8 ± 2.9 %** (random: 20 %; best possible: 100 %, since 20 % > 15.3 %). Reaching 90 % recall needs 17.0 to 18.7 % of the downlink, depending on model and seed.
 
-Source: `kaggle_nb04_v1_results.md`. At 5 % and 10 % the queue contains only priority images. About 16 % of the downlink is enough to deliver 90 % of them (seed 0).
+**What this does and does not show.** The test patches are curated, labelled 200 × 200 px crops. We measured neither recall at a budget equal to the prevalence nor precision, and we did not test a raw image stream with unlabelled or mixed terrain.
 
-A first run used gullies, mass wasting and channels by mistake (we believed `fss` meant slope streaks); it gave 91.5 ± 2.4 % at 20 % (`kaggle_nb02_v1_results.md`). The classes were then chosen on scientific grounds, not on this result.
+**Sensitivity to the priority set** (source-image split): with gullies, mass wasting and channels, recall@20 % was 91.5 ± 2.4 % (nb02); with the final set, 96.8 ± 1.5 % (nb04).
 
 ## 6. Radiation (phases C and D)
 
 ### 6.1 Fault model
 
-A trial copies the weights of every convolution and linear layer, stores them in a number format, flips each stored bit independently with probability *p* (the bit error rate accumulated over one scrub interval), runs the whole test set, and restores the weights. Biases and batch-norm parameters are not attacked. Formats:
+A trial copies the weights of every convolution and linear layer (1,517,192 weights, `fault_model_counts.md`), stores them in a number format, flips each stored bit independently with probability *p* (the bit error rate accumulated over one scrub interval), runs the whole test set, and restores the weights. Formats:
 
 - **FP32**: 32-bit floats as trained.
-- **FP32 clipped**: after flips, each tensor is clamped to its clean minimum and maximum (NaN set to 0).
+- **FP32 clipped**: after flips, each tensor is clamped to its clean minimum and maximum; NaN and ±inf are set to 0.
 - **INT8**: per-tensor symmetric quantisation to integers in [−127, 127].
 
-`src/faults.py`. One trial = one random draw; we report means over trials and seeds.
+Assumptions (`src/faults.py`):
+- INT8 is simulated: flipped integers are converted back to FP32 and inference runs in FP32, with inputs rounded to FP16.
+- Biases, batch-norm parameters, activations, quantisation scales and the clip limits are assumed fault-free (protected memory).
+- Flips are independent single-bit upsets; no multi-bit upsets, no control logic.
 
-### 6.2 What breaks, and why
+One trial is one random draw; we report means over trials, then over seeds.
 
-| Bit error rate | Flips (FP32 / INT8) | FP32 | FP32 clipped | INT8 |
+### 6.2 What breaks, and why (source-image split)
+
+| Bit error rate | Expected flips per trial, FP32 / INT8 *(computed)* | FP32 | FP32 clipped | INT8 |
 | --- | --- | --- | --- | --- |
 | 0 | 0 | 82.8 % | 82.8 % | 82.5 % |
-| 1e-7 | 5 / 1.3 | 78.1 % | 82.8 % | 82.6 % |
+| 1e-7 | 4.9 / 1.2 | 78.1 % | 82.8 % | 82.6 % |
 | 1e-6 | 49 / 12 | 41.2 % | 82.7 % | 82.5 % |
 | 1e-5 | 486 / 121 | 0.2 % | 82.1 % | 81.2 % |
-| 1e-4 | 4,856 / 1,217 | 0 % | 72.7 % | 72.3 % |
+| 1e-4 | 4,855 / 1,214 | 0 % | 72.7 % | 72.3 % |
 
-E4, 3 seeds × 100 trials (`kaggle_nb02_v1_results.md`). In FP32, one flip in a high exponent bit multiplies a weight by up to 2^128; the activation overflows and the output becomes NaN, so a single flip can kill the model. In INT8, the worst flip (the sign bit) changes a weight by 128 quantisation steps, still inside the tensor's range. Clipping gives FP32 the same bounded damage.
+E4, 3 seeds × 100 trials (`kaggle_nb02_v1_results.md`; flip counts from `fault_model_counts.md`). This sweep was run before the site split and was not repeated on it.
 
-### 6.3 Fault-aware training does not help
+FP32 loses 4.7 points at about 5 flips and collapses to 41 % at about 50. A flip in a high exponent bit can multiply a weight by up to 2^128, which plausibly saturates the activations *(inferred: we logged NaN outputs but did not report them)*. In INT8, the worst flip (bit 7) moves a weight by 128 quantisation steps: the damage is bounded by about the tensor's largest absolute weight, but the new value can fall outside the tensor's clean minimum and maximum. Clipping to that range bounds FP32 damage more tightly.
 
-We fine-tuned E4 for 10 epochs with INT8 weights and flips injected at *p* = 1e-4 in every forward pass. It gained 2.5 points at *p* = 1e-4, but it had also trained 10 epochs longer. A control with the same 10 epochs and INT8 weights but no flips, trained in the same run:
+Each trial draws from a random number stream. The same point (baseline INT8 at 1e-4) gives 72.3 % here and 70.8 % in nb05, where only the stream changed (`kaggle_nb05_v1_results.md`). Values at 1e-4 carry about 1 to 2 points of Monte Carlo noise; compare points only within one run.
+
+### 6.3 Fault-aware training: no detectable effect (source-image split)
+
+We fine-tuned E4 for 10 epochs with INT8 weights and flips injected at *p* = 1e-4 in every forward pass. It gained 2.5 points at *p* = 1e-4, but it had also trained 10 epochs longer. A control with the same 10 epochs and INT8 weights but no flips, in the same run (`kaggle_nb05_v1_results.md`):
 
 | INT8, *p* = 1e-4 | Baseline | Control (no flips) | Fault-aware |
 | --- | --- | --- | --- |
 | Accuracy | 70.8 ± 1.2 % | 73.1 ± 2.6 % | 73.3 ± 1.3 % |
 | Fault-aware − control, per seed | | | −0.6 / +0.6 / +0.4 pts |
 
-Source: `kaggle_nb05_v1_results.md`. The gain comes from the extra epochs with INT8 weights; the flips add nothing measurable (the sign changes across seeds, and the same holds for clipped FP32). We keep the extra INT8 epochs as the "recipe" and report fault-aware training as tested without effect.
+The configuration we tested: training BER 1e-4, lr 0.001, 10 epochs, last epoch kept, straight-through estimator, evaluated at 1e-4 only, 3 seeds. With this spread, effects of about ±1.6 points cannot be excluded. Two confounds remain:
+- In `src/fat.py` the flips and the data order share one random generator, so the two runs did not see the same batch order.
+- There is no FP32 fine-tuning control, so we cannot say whether the gain of the control comes from the extra epochs or from training with INT8 weights.
+
+We keep "10 extra epochs with INT8 weights, no flips" as the **recipe** and report fault-aware training as tested without detectable effect.
 
 ### 6.4 Mars-orbit upset rate
 
-No per-bit upset rate at Mars is published. We built a range in two steps:
+No per-bit upset rate at Mars is published. We built a range in two steps (sources and locations in `literature_sources.md`):
 
-1. Cosmic-ray error counts on Mars Express and Rosetta change by only 4.7 ± 0.8 % per astronomical unit, and Mars Express counts 1.9 memory errors per day at solar minimum and 0.8 at solar maximum (Knutsen et al., A&A 2021). Mars orbit is therefore close to interplanetary space for this purpose. The paper does not give the memory size, so no per-bit rate.
-2. SOHO's 2 Gbit DRAM recorder at the L1 point counted 0.5 to 1.3 upsets per minute in normal conditions, and 33 per minute on average over the worst storm day, 14 July 2000 (arXiv:1505.07952). We converted to upsets per bit and per day: count × minutes ÷ 2^31.
+1. **Mars is close to interplanetary space for galactic cosmic rays.** Memory-error counts on Mars Express and Rosetta rise by only 4.7 ± 0.8 % per astronomical unit, and Mars Express counts 1.9 errors per day at solar minimum and 0.8 at solar maximum (Knutsen et al. 2021). We infer that, for galactic cosmic rays only, Mars orbit is close to interplanetary space *(inferred: this says nothing about solar particle events, albedo or planet shielding)*. The paper does not give the memory size, so it gives no per-bit rate.
+2. **Per-bit rates from SOHO.** SOHO's 2 Gbit recorder at the L1 point counted 0.5 to 1.3 upsets per minute in normal conditions, rising towards 1.3 into solar minimum. On 14 July 2000, the strongest event SOHO recorded, it counted 80 per minute at peak and 33 per minute on average over the day (Curdt & Fleck 2015, preprint). We converted counts to upsets per bit: count per minute × minutes ÷ 2^31 *(computed; we took 2 Gbit = 2^31 bits; with 2 × 10^9 bits the rates are 7 % higher)*.
 
-| Scenario | Scrub interval | Bit error rate |
-| --- | --- | --- |
-| Quiet Sun, solar maximum | 24 h | 3.4e-7 |
-| Quiet Sun, solar minimum | 24 h | 8.7e-7 |
-| Worst storm day | 1 h | 9.2e-7 |
-| Worst storm, peak hour (80/min) | 1 h | 2.2e-6 |
-| Worst storm day | 12 h | 1.1e-5 |
-| Worst storm day | 24 h | 2.2e-5 |
+| Scenario | Count used | Scrub interval | Bit error rate *(computed)* |
+| --- | --- | --- | --- |
+| Quiet Sun, toward solar maximum *(inferred)* | 0.5/min | 24 h | 3.4e-7 |
+| Quiet Sun, solar minimum | 1.3/min | 24 h | 8.7e-7 |
+| Storm day, 14 Jul 2000 | 33/min | 1 h | 9.2e-7 |
+| Storm peak hour, 14 Jul 2000 | 80/min | 1 h | 2.2e-6 |
+| Storm day, 14 Jul 2000 | 33/min | 12 h | 1.1e-5 |
+| Storm day, 14 Jul 2000 | 33/min | 24 h | 2.2e-5 |
 
-**Limits.** SOHO's memory dates from the 1990s; modern parts can be 10–100 times more or less sensitive. In low Mars orbit the planet hides part of the sky, so these rates are probably an upper bound (inferred, not measured).
+**Limits.** SOHO's recorder dates from the 1990s; modern parts can be 10 to 100 times more or less sensitive. In low Mars orbit the planet hides part of the sky from cosmic rays, which lowers the rate *(inferred, geometry only)*. Section 6.5 therefore gives the result as a sensitivity: at which bit error rate the loss crosses 1 point.
 
-### 6.5 Measurement campaign (phase D)
+### 6.5 Measurement campaign (phase D, site split)
 
-Accuracy loss in points against the same model and format without flips, 3 seeds × 200 trials, mean ± 95 % CI. R5 passes when the upper end of the interval is ≤ 1 point.
+Accuracy loss in points against the same model without flips (FP32 clipped vs clean FP32; INT8 vs clean INT8, so the cost of quantisation itself is outside the 1-point budget). 3 seeds × 200 trials, mean ± 95 % CI as defined in §4. R5 passes when the upper end of the interval is ≤ 1 point.
 
-| Scenario | Baseline INT8 | Baseline FP32 clipped | Recipe INT8 | Recipe FP32 clipped |
-| --- | --- | --- | --- | --- |
-| Quiet, solar max, 24 h | −0.03 ± 0.08 ✔ | 0.06 ± 0.04 ✔ | −0.04 ± 0.04 ✔ | 0.02 ± 0.07 ✔ |
-| Quiet, solar min, 24 h | 0.01 ± 0.15 ✔ | 0.08 ± 0.10 ✔ | −0.07 ± 0.13 ✔ | 0.03 ± 0.15 ✔ |
-| Storm day, 1 h | 0.07 ± 0.42 ✔ | 0.10 ± 0.06 ✔ | −0.02 ± 0.10 ✔ | 0.03 ± 0.08 ✔ |
-| Storm peak hour, 1 h | 0.61 ± 0.24 ✔ | 0.22 ± 0.11 ✔ | 0.33 ± 0.44 ✔ | 0.13 ± 0.06 ✔ |
-| Storm day, 12 h | 1.68 ± 0.98 ✖ | 1.04 ± 0.29 ✖ | 1.04 ± 1.43 ✖ | 1.02 ± 0.79 ✖ |
-| Storm day, 24 h | 2.43 ± 1.31 ✖ | 2.09 ± 0.44 ✖ | 1.74 ± 1.47 ✖ | 1.94 ± 0.55 ✖ |
+| Scenario | Bit error rate | Baseline INT8 | Baseline FP32 clipped | Recipe INT8 | Recipe FP32 clipped |
+| --- | --- | --- | --- | --- | --- |
+| Quiet, toward solar max, 24 h | 3.4e-7 | 0.01 ± 0.15 ✔ | 0.06 ± 0.05 ✔ | 0.01 ± 0.10 ✔ | 0.09 ± 0.19 ✔ |
+| Quiet, solar min, 24 h | 8.7e-7 | 0.06 ± 0.30 ✔ | 0.06 ± 0.17 ✔ | 0.02 ± 0.07 ✔ | 0.08 ± 0.35 ✔ |
+| Storm day, 1 h | 9.2e-7 | 0.09 ± 0.24 ✔ | 0.03 ± 0.16 ✔ | 0.07 ± 0.33 ✔ | 0.06 ± 0.36 ✔ |
+| Storm peak hour, 1 h | 2.2e-6 | 0.47 ± 0.47 ✔ | 0.25 ± 0.08 ✔ | 0.41 ± 0.18 ✔ | 0.29 ± 0.63 ✔ |
+| Storm day, 12 h | 1.1e-5 | 1.47 ± 0.94 ✖ | 1.06 ± 0.15 ✖ | 1.28 ± 1.05 ✖ | 1.20 ± 1.47 ✖ |
+| Storm day, 24 h | 2.2e-5 | 2.20 ± 1.89 ✖ | 2.04 ± 0.79 ✖ | 2.13 ± 0.84 ✖ | 2.32 ± 1.06 ✖ |
 
-Source: `kaggle_nb06_v1_results.md`. Triage recall at 20 % stays between 95.6 % and 97.0 % in every scenario: ranking survives damage that already costs accuracy, because it only needs to recognise "a slope", not the exact class.
+Source: `kaggle_nb09b_v1_results.md`. The same pattern held on the source-image split (`kaggle_nb06_v1_results.md`).
 
-**R5 verdict.** As a condition: R5 holds with daily memory scrubbing in quiet conditions and hourly scrubbing during the worst recorded storm. As the requirement was written (one scrub interval, any condition): R5 **fails** during a storm with 12 h or 24 h scrubbing, by 1.0 to 2.4 points. Intervals between 1 h and 12 h were not measured.
+**Reading.**
+- At 12 h, every configuration fails the conservative rule, but no lower bound is above 1 point: the loss is likely around 1 point, not clearly above it. At 24 h, 3 of the 4 lower bounds are above 1 point.
+- Triage recall at 20 % stays between 90.8 % and 93.5 % in every scenario, above the R3 threshold. Ranking appears to tolerate damage that already costs accuracy; we did not test why.
+- **Sensitivity.** The 1-point crossing lies between 2.2e-6 (all pass) and 1.1e-5 (all fail). The quiet-Sun scenarios stay measured passes for a memory up to 2.6 times more sensitive than SOHO's (solar minimum) or 6.7 times (toward solar maximum). They become measured failures beyond about 13 and 33 times *(computed from the table)*. Between these, we did not measure.
+
+**R5 verdict.** As a condition: with INT8 or clipped weights, R5 holds with daily scrubbing in quiet conditions and hourly scrubbing on the worst day in SOHO's record. As the requirement was written (one scrub interval, any condition), R5 **fails** on that day with 12 h or 24 h scrubbing, by 1.1 to 2.3 points. Scrub intervals between 1 h and 12 h were not measured. The waiver (W-01, `docs/00_CADRAGE.md`) records why we proceed.
 
 ## 7. Demonstration (phase E)
 
-A private web page replays 300 held-out test patches (44 slope landforms) through the flight model (recipe, seed 0, INT8) under five scenarios, one seeded trial each, with an adjustable downlink budget (`demo/`, data `docs/evidence/demo_v1.json`). It is a replay of real images and real model outputs, not a mock-up; single trials move by a few points, so the campaign figures above are the reference.
+A private web page replays 300 test patches (44 slope landforms) through the flight model under five scenarios, one seeded trial each, with an adjustable downlink budget (`demo/`, data `docs/evidence/demo_v1.json`). It replays real images and real model outputs; it is not a mock-up.
+
+**It still uses the source-image split model** (recipe, seed 0, INT8, from notebook 06) and must be rebuilt on the site split before publication. Single trials move by a few points, so the campaign figures above are the reference. Its FP32-unprotected recall is biased: ties and NaN scores are ordered by class, not at random (`src/faults.py`, `triage_recall`).
 
 ## 8. Limitations
 
-- **Test set reuse.** The leak-free test set was used in phase C to choose the recipe; no fresh hold-out remained for phase D. The recipe's advantage is small and within noise, so the effect on the headline numbers is likely small, but they are not on strictly unseen data.
-- **Upset rates** are a sourced range from 1990s DRAM at L1, not a measurement in Mars orbit.
-- **Fault model**: independent single-bit flips in weights only; no multi-bit upsets, no activations, no control logic, no real flight hardware.
-- **Three seeds**: intervals are wide (Student-t with 2 degrees of freedom).
-- **Class codes** for the priority set come from a third-party mapping file; Table 2 of the paper must be checked before publication.
-- **Scope**: CTX patches only; no HiRISE full resolution, no change detection over time.
+- **Test-set reuse.** On the source-image split, the test set chose the flight model, the priority set, the recipe and the scrub scenarios. The site-split test set is mostly fresh: 1,474 of its 1,603 patches were never in that test set. The other 129 were, including 43 of the 245 priority patches (`site_test_reuse.json`). All choices were frozen before notebook 09b ran. The phase D gate ("measured on unseen data") is therefore largely, not strictly, met.
+- **No DenseNet-161 on the site split.** The effect of leak 2 on the published reference is unknown.
+- **Site window.** 3° latitude × 1° longitude is our choice; footprints were not checked.
+- **Upset rates** are a sourced range from 1990s DRAM at L1, not a measurement in Mars orbit. The quiet-Sun solar-maximum count is our reading of the source.
+- **Fault model**: see §6.1. Weights only, independent single-bit flips, INT8 simulated in FP32, no flight hardware.
+- **Three seeds**: intervals are wide (Student-t with 2 degrees of freedom), and they exclude test-sampling and Monte Carlo error.
+- **Class codes** for the priority set are not yet checked against the paper (blocking for publication).
+- **Triage scope**: curated patches with 15.3 % priority prevalence; no precision, no raw image stream.
+- **Scope**: CTX patches only; no full-resolution HiRISE, no change detection over time.
 
 ## 9. Reproducibility
 
-All runs were executed on Kaggle (GPU T4 × 2, Python 3.13.16, torch 2.11.0+cu130), from notebooks in `notebooks/`; each evidence file names its Kaggle kernel and version. E4 trained in five independent runs (notebooks 01, 02, 04, 05, 06) gave identical per-seed accuracies (84.08 / 82.29 / 82.05 %). Data: Zenodo record 4291940 (md5 checked in the notebooks). Leak-free split md5: 7f132a537d31c456c9b75cae6fc8fd22.
+All runs were executed on Kaggle (GPU T4 × 2, Python 3.13.16, torch 2.11.0+cu130), from notebooks in `notebooks/`; each evidence file names its Kaggle kernel and version. Documented reproductions:
+- E4 on the source-image split gave identical per-seed accuracies in notebooks 01 and 02 (84.08 / 82.29 / 82.05 %). Notebooks 04 and 05 report the identical mean.
+- The site split was rebuilt on Kaggle with the same md5 as the repository copy (`89d518e554e281e360e62b130571defc`).
+
+Not reproduced: E1–E3, the triage figures, the fault figures, and every site-split number (one run, nb09b). Data: Zenodo record 4291940, archive md5 checked in each notebook (`6457e1fa…`). Source-image split md5: `7f132a537d31c456c9b75cae6fc8fd22`.
 
 ## References
 
-- Wilhelm, T. et al. (2020). DoMars16k: A Diverse Dataset for Weakly Supervised Geomorphologic Analysis on Mars. *Remote Sensing* 12(23), 3981. doi:10.3390/rs12233981. Data: Zenodo 4291940, CC BY 4.0.
-- McEwen, A. S. et al. (2007). Mars Reconnaissance Orbiter's High Resolution Imaging Science Experiment (HiRISE). *JGR Planets*.
-- Knutsen et al. (2021). EDAC counts on Mars Express and Rosetta. *Astronomy & Astrophysics*. doi:10.1051/0004-6361/202040767. [exact title and authors to verify]
-- Solar and galactic cosmic rays observed by SOHO. arXiv:1505.07952. [authors to verify]
+- Curdt, W., Fleck, B. (2015). Solar and Galactic Cosmic Rays observed by SOHO. arXiv:1505.07952 (preprint).
+- Dundas, C. M., Diniega, S., McEwen, A. S. (2015). Long-term monitoring of martian gully formation and evolution with MRO/HiRISE. *Icarus* 251, 244–263. doi:10.1016/j.icarus.2014.05.013.
+- Dundas, C. M. et al. (2021). Active Mars: A dynamic world. *JGR Planets* 126, e2021JE006876. doi:10.1029/2021JE006876.
+- He, K. et al. (2016). Deep Residual Learning for Image Recognition. *CVPR*.
 - Howard, A. et al. (2019). Searching for MobileNetV3. *ICCV*.
-- NASA (2016). *NASA Systems Engineering Handbook*, NASA/SP-2016-6105 Rev2.
+- Huang, G. et al. (2017). Densely Connected Convolutional Networks. *CVPR*.
+- Knutsen, E. W., Witasse, O., Sanchez-Cano, B., Lester, M., Wimmer-Schweingruber, R. F., Denis, M., Godfrey, J., Johnstone, A. (2021). Galactic cosmic ray modulation at Mars and beyond measured with EDACs on Mars Express and Rosetta. *A&A* 650, A165. doi:10.1051/0004-6361/202140767.
+- McEwen, A. S. et al. (2007). Mars Reconnaissance Orbiter's High Resolution Imaging Science Experiment (HiRISE). *JGR Planets* 112, E05S02. doi:10.1029/2005JE002605.
+- NASA JPL (2010). NASA Mars Orbiter Speeds Past Data Milestone. News release, March 2010. jpl.nasa.gov/news/nasa-mars-orbiter-speeds-past-data-milestone.
+- NASA (2016). *NASA Systems Engineering Handbook*, NASA/SP-2016-6105 Rev2 (method for requirements, waivers and anomaly reports, `docs/00_CADRAGE.md`).
+- Purohit, M. et al. (2025). Mars-Bench: A Benchmark for Evaluating Foundation Models for Mars Science Tasks. *NeurIPS 2025 Datasets and Benchmarks*. arXiv:2510.24010.
+- Wilhelm, T. et al. (2020). DoMars16k: A Diverse Dataset for Weakly Supervised Geomorphologic Analysis on Mars. *Remote Sensing* 12(23), 3981. doi:10.3390/rs12233981. Data: Zenodo 4291940, CC BY 4.0. Class-code mapping used: Hugging Face `gremlin97/domars16k`, `mapping.json`.

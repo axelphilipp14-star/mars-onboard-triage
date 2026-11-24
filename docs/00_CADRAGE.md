@@ -21,10 +21,10 @@ Status: **H** = hypothesis (value chosen by us, to be justified or revised in wr
 | ID | Requirement | Threshold | Status | Verification |
 | --- | --- | --- | --- | --- |
 | R1 | Baseline reproduces the published DoMars16k result on the **original** split | DenseNet-161 pre-trained: test micro-F1 (= accuracy) within ±3 pts of **93.62 %** | S (paper value) / H (±3 window) | Test, 3 seeds, 95% CI (notebook 01, E1) — **PASS 20/11: 93.80 ± 1.41** |
-| R2 | No leakage between train and test | 0 source CTX images shared between splits | H | `src/verify_split.py` — original split FAILS (AN-001); group split passes |
-| R3 | Triage beats a random downlink order | at a 20 % downlink budget, recall of priority classes ≥ 0.8 (random ≈ 0.2) | H | Analysis on held-out test set, 3 seeds |
+| R2 | No leakage between train and test | 0 source CTX images shared between splits; **tightened 23/11 (AN-002)**: also 0 shared site tags and 0 neighbouring sites (|Δlat| ≤ 3°, |Δlon| ≤ 1°) across splits | H | `src/verify_split.py` — original split FAILS (AN-001); `src/verify_site_split.py` — source-image split FAILS (14 tags, 53 pairs), site split **PASSES 23/11** (`docs/evidence/site_split_check.json`) |
+| R3 | Triage beats a random downlink order | at a 20 % downlink budget, recall of priority classes ≥ 0.8 (random ≈ 0.2) | H (threshold 20/11); priority set fixed 21/11 **after** the first result (see Priority classes) | Analysis on test split, 3 seeds — **PASS 23/11 (site split): 0.928 ± 0.029** |
 | R4 | Model fits an on-board budget | ≤ 5 MB of weights (INT8) | H — context: CubeSat COTS computers have 16–64 MB of RAM (arXiv 2603.20174); DenseNet-161 (~26 MB INT8) does not fit | Inspection — **PASS 22/11: 1.53 MB** |
-| R5 | Radiation robustness | ≤ 1 pt accuracy loss at the sourced Mars-orbit upset rate over one scrub interval | TBD (rate to source) | Test, ≥ 60 trials, 95% CI |
+| R5 | Radiation robustness | ≤ 1 pt accuracy loss at the sourced Mars-orbit upset rate over one scrub interval | S (rate, sourced 22/11) / H (scrub intervals 1/12/24 h and pass rule "upper end of 95 % CI ≤ 1 pt", first written in notebook 06 on 22/11, after the nb02 sweep of 21/11) | Test, 200 trials × 3 seeds, 95 % CI — **FAIL as written** (storm day, 12/24 h scrub); pass quiet + daily, storm + hourly → waiver W-01 |
 | R6 | Reproducibility | a fresh Kaggle run reproduces headline numbers within their CI | — | Demonstration |
 | R7 | Traceability | every published number names its source or the artifact that produced it | — | Inspection before publishing |
 
@@ -39,9 +39,13 @@ Rules: a threshold is never lowered silently. If a requirement cannot be met, we
 | Authors' protocol | resize 224, ImageNet norm, no augmentation, SGD 0.01 m 0.9, batch 64, 30 epochs, best-val checkpoint | S | github.com/thowilh/geomars `src/training.py` |
 | HiRISE capture vs downlink | up to 28 Gb per image in ~6 s; MRO returned 100 Tb in its first 4 years | S | McEwen et al. (JGR 2007); NASA JPL (2010) |
 | LEO commercial memory upset rate | ~1e-6 upsets/bit/day | S | Alsat-1 in-orbit observations (IEEE) |
-| Mars-orbit upset rate | quiet 3.4e-7 – 8.7e-7 upsets/bit/day; worst SEP day (14 Jul 2000) ≈ 2.2e-5 | S (counts) / derived (per bit) | No per-bit value published at Mars. (1) GCR at Mars ≈ interplanetary: MEX/Rosetta EDAC radial gradient 4.7 ± 0.8 %/AU; MEX 1.9 counts/day at solar min, 0.8 at max (Knutsen et al., A&A 2021, 10.1051/0004-6361/202040767). (2) SOHO SSR at L1, 2 Gbit DRAM: 0.5–1.3 SEU/min quiet, 33/min daily mean on 14 Jul 2000 ("Solar and Galactic Cosmic Rays observed by SOHO", arXiv:1505.07952); per-bit = counts×1440/2^31 (our computation). Device-dependent by 10–100×; upper bound for low Mars orbit (planet shadow, inferred). |
+| Mars-orbit upset rate | quiet 3.4e-7 – 8.7e-7 upsets/bit/day; worst SEP day (14 Jul 2000) ≈ 2.2e-5 | S (counts) / derived (per bit) | No per-bit value published at Mars. (1) GCR at Mars ≈ interplanetary: MEX/Rosetta EDAC radial gradient 4.7 ± 0.8 %/AU; MEX 1.9 counts/day at solar min, 0.8 at max (Knutsen et al., A&A 2021, 10.1051/0004-6361/202140767). (2) SOHO SSR at L1, 2 Gbit DRAM: 0.5–1.3 SEU/min quiet, 33/min daily mean on 14 Jul 2000 ("Solar and Galactic Cosmic Rays observed by SOHO", arXiv:1505.07952); per-bit = counts×1440/2^31 (our computation). Device-dependent by 10–100× in either direction; planet shadow lowers it in low Mars orbit (inferred, geometry only). Peak 80/min on 14 Jul 2000 (same source, §2.1). Sources checked 24/11: `docs/evidence/literature_sources.md`. |
 | On-board memory budget | 16–64 MB RAM for COTS CubeSat computers (context, not a Mars orbiter value) | S (partial) | arXiv 2603.20174; Mars-orbiter value still to source |
-| Priority classes | TBD (candidates: gullies, slope streaks, channels) | H | justify from planetary-science literature |
+| Priority classes | gullies `fsg`, slope streaks `fse`, mass wasting `fss` (fixed 21/11 after nb02; first set fsg, fss, fsf from a misread code) | H | present-day slope activity: Dundas et al. 2015, 2021 (`docs/evidence/literature_sources.md`); codes still to check against Table 2 of Wilhelm et al. |
+
+## Waivers
+
+**W-01 — R5 (24/11/2026).** Target: ≤ 1 pt accuracy loss over one scrub interval at the Mars-orbit upset rate, any condition. Achieved (site split, nb09b): ≤ 1 pt (upper CI) in quiet Sun with 24 h scrubbing and on the worst SOHO day (14 Jul 2000) with 1 h scrubbing; 1.06–2.32 pts (mean) with 12 h or 24 h scrubbing on that day; 2–11 h not measured. Why we proceed: the result is a usable design condition (scrub interval vs solar activity), and the failure is reported as such in the report and README. What it invalidates: any claim that the model meets R5 without a scrub schedule tied to solar activity; any claim for memory parts more than ~2.6× as sensitive as SOHO's DRAM without new measurements.
 
 ## Phases and gates
 | Phase | Content | Gate |
@@ -49,7 +53,7 @@ Rules: a threshold is never lowered silently. If a requirement cannot be met, we
 | A | Framing | every requirement numbered, verifiable, sourced or labelled H |
 | B | Data + baseline | R1 and R2 pass |
 | C | Triage + robustness, one difficulty at a time | each step at threshold, or closed by a written waiver |
-| D | Measurement campaign | R3–R5 measured on unseen data with CI and evidence |
+| D | Measurement campaign | R3–R5 measured on unseen data with CI and evidence — **largely met (24/11)**: site-split test set, 1,474 of 1,603 patches never used for a choice; 129 were in the old test set (`docs/evidence/site_test_reuse.json`) |
 | E | Demo | replays real images, not a mock-up |
 | F | Close-out | report, all anomalies analysed and classified, lessons |
 

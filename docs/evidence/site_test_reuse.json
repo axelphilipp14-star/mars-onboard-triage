@@ -1,0 +1,18 @@
+{
+ "new_test_patches": 1603,
+ "new_test_priority": 245,
+ "prevalence": 0.1528,
+ "new_test_by_old_split": {
+  "val": 555,
+  "test": 129,
+  "train": 919
+ },
+ "new_test_priority_by_old_split": {
+  "val": 97,
+  "train": 105,
+  "test": 43
+ },
+ "new_test_ctx_images": 23,
+ "new_test_sites": 17,
+ "n_site_groups": 79
+}
