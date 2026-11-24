@@ -1,8 +1,8 @@
 # Which images should a Mars orbiter send home first? A 1.5 MB triage network, two data leaks, and radiation
 
-**Draft v0.2 — 24 Nov 2026.** Axel Philippe. Changes since v0.1: all headline numbers moved to the site-level split (AN-002, notebook 09b); fixes for the independent review `docs/REVIEW_v0.1.md` (status of each item in `docs/REVIEW_v0.1_STATUS.md`). Not yet re-reviewed.
+**Draft v0.2 — 24 Nov 2026.** Axel Philippe. Changes since v0.1: all headline numbers moved to the site-level split (AN-002, notebook 09b); fixes for the independent review `docs/REVIEW_v0.1.md` (status of each item in `docs/REVIEW_v0.1_STATUS.md`). Class codes checked 24/11. Not yet re-reviewed.
 
-**Traceability (R7).** Measured numbers name their file in `docs/evidence/`. Numbers from the literature are listed, with location in the source, in `docs/evidence/literature_sources.md`. Numbers we computed rather than measured are marked *(computed)*; statements we inferred are marked *(inferred)*. One item is still open: the class-code check (§5).
+**Traceability (R7).** Measured numbers name their file in `docs/evidence/`. Numbers from the literature are listed, with location in the source, in `docs/evidence/literature_sources.md`. Numbers we computed rather than measured are marked *(computed)*; statements we inferred are marked *(inferred)*.
 
 ## Summary
 
@@ -33,7 +33,7 @@ Such a model must also survive radiation. Galactic cosmic rays and solar particl
 | R4 | Fits an on-board budget | ≤ 5 MB INT8 weights | **Pass (estimate)**: 1.53 MB at 1 byte per parameter; not a serialised file, activations not counted (`fault_model_counts.md`) |
 | R5 | Radiation robustness | ≤ 1 pt accuracy loss at the Mars-orbit upset rate over one scrub interval | **Fail as written** (storm day, 12 h / 24 h scrub). **Pass**: quiet Sun + daily scrub; storm day + hourly scrub. Waiver W-01 (`00_CADRAGE.md`) |
 | R6 | Reproducibility | a fresh run reproduces headline numbers within their CI | **Partial**: E4 per-seed accuracies identical in nb01 and nb02 (source-image split). Site-split numbers come from one run (nb09b) |
-| R7 | Traceability | every number names its source or artifact | **Not yet met**: class-code check open (§5) |
+| R7 | Traceability | every number names its source or artifact | **Pass (pending re-review)**: measured numbers in `docs/evidence/`, literature in `literature_sources.md` |
 
 **When each threshold was fixed.** R1, R2, R3 (threshold 0.8 at 20 %) and R4 were written on 20 Nov, before any training. Two free parameters were chosen after seeing data:
 
@@ -76,7 +76,7 @@ On the source-image split, MobileNetV3-Small is 1.5 points below DenseNet-161 wi
 
 **Rule.** For each image, the score is the sum of the predicted probabilities of the priority classes. Images are downlinked in decreasing score order. Recall at budget *b* is the share of true priority images inside the first *b* % of the queue; a random order gives *b*.
 
-**Priority classes.** Gullies (`fsg`), slope streaks (`fse`) and mass wasting (`fss`), the paper's slope landforms. HiRISE monitoring shows present-day activity in gullies and other slopes (Dundas et al. 2015; Dundas et al. 2021), which is why they are worth sending first. **Open (blocking):** the code-to-name mapping comes from a third-party file (`mapping.json`, Hugging Face `gremlin97/domars16k`) and has not yet been checked against Table 2 of Wilhelm et al. One code was misread once already.
+**Priority classes.** Gullies (`fsg`), slope streaks (`fse`) and mass wasting (`fss`), the paper's slope landforms. HiRISE monitoring shows present-day activity in gullies and other slopes (Dundas et al. 2015; Dundas et al. 2021), which is why they are worth sending first. The codes were checked against Table 2 of Wilhelm et al. (read from the authors' repository) and by looking at random patches of each class (`class_codes_check.md`). Table 2 gives 1,074 and 1,073 samples for slope streaks and mass wasting; the archive holds 1,073 and 1,074. The images match the names, so we read this as a one-sample discrepancy in the table; both classes are in the priority set either way.
 
 **Result on the site split** (`kaggle_nb09b_v1_results.md`, baseline INT8, no flips): 245 of 1,603 test patches are priority (15.3 %, `site_test_reuse.json`). At a 20 % budget, recall = **92.8 ± 2.9 %** (random: 20 %; best possible: 100 %, since 20 % > 15.3 %). Reaching 90 % recall needs 17.0 to 18.7 % of the downlink, depending on model and seed.
 
@@ -186,7 +186,6 @@ A private web page replays 300 test patches (44 slope landforms) through the fli
 - **Upset rates** are a sourced range from 1990s DRAM at L1, not a measurement in Mars orbit. The quiet-Sun solar-maximum count is our reading of the source.
 - **Fault model**: see §6.1. Weights only, independent single-bit flips, INT8 simulated in FP32, no flight hardware.
 - **Three seeds**: intervals are wide (Student-t with 2 degrees of freedom), and they exclude test-sampling and Monte Carlo error.
-- **Class codes** for the priority set are not yet checked against the paper (blocking for publication).
 - **Triage scope**: curated patches with 15.3 % priority prevalence; no precision, no raw image stream.
 - **Scope**: CTX patches only; no full-resolution HiRISE, no change detection over time.
 
@@ -211,4 +210,4 @@ Not reproduced: E1–E3, the triage figures, the fault figures, and every site-s
 - NASA JPL (2010). NASA Mars Orbiter Speeds Past Data Milestone. News release, March 2010. jpl.nasa.gov/news/nasa-mars-orbiter-speeds-past-data-milestone.
 - NASA (2016). *NASA Systems Engineering Handbook*, NASA/SP-2016-6105 Rev2 (method for requirements, waivers and anomaly reports, `docs/00_CADRAGE.md`).
 - Purohit, M. et al. (2025). Mars-Bench: A Benchmark for Evaluating Foundation Models for Mars Science Tasks. *NeurIPS 2025 Datasets and Benchmarks*. arXiv:2510.24010.
-- Wilhelm, T. et al. (2020). DoMars16k: A Diverse Dataset for Weakly Supervised Geomorphologic Analysis on Mars. *Remote Sensing* 12(23), 3981. doi:10.3390/rs12233981. Data: Zenodo 4291940, CC BY 4.0. Class-code mapping used: Hugging Face `gremlin97/domars16k`, `mapping.json`.
+- Wilhelm, T. et al. (2020). DoMars16k: A Diverse Dataset for Weakly Supervised Geomorphologic Analysis on Mars. *Remote Sensing* 12(23), 3981. doi:10.3390/rs12233981. Data: Zenodo 4291940, CC BY 4.0. Table 2 read from github.com/thowilh/geomars, `images/classes.png`.

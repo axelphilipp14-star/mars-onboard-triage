@@ -1,6 +1,6 @@
 # mars-onboard-triage
 
-**Status: work in progress, private until 10 Dec 2026.** Numbers below use the site-level split (24 Nov). Still open before publication: checking the class codes against the paper, a second independent review, and rebuilding the demo.
+**Status: work in progress, private until 10 Dec 2026.** Numbers below use the site-level split (24 Nov). Still open before publication: a second independent review and rebuilding the demo.
 
 ## What this is
 

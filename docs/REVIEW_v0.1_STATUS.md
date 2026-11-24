@@ -6,9 +6,9 @@
 
 | # | Status | What was done |
 | --- | --- | --- |
-| 1 | Fixed, except the item in #3 | Header rewritten. Literature numbers listed in `evidence/literature_sources.md`; weight and flip counts in `evidence/fault_model_counts.md` (flip counts now labelled *expected*, not measured); split checks and test-set reuse in `evidence/site_split_check.json`, `old_split_site_check.json`, `site_test_reuse.json`. R7 verdict: "not yet met". Removed: "five independent runs", "160 shared CTX", NaN-count claims. |
+| 1 | Fixed | Header rewritten. Literature numbers listed in `evidence/literature_sources.md`; weight and flip counts in `evidence/fault_model_counts.md` (flip counts now labelled *expected*, not measured); split checks and test-set reuse in `evidence/site_split_check.json`, `old_split_site_check.json`, `site_test_reuse.json`. R7 verdict: "not yet met". Removed: "five independent runs", "160 shared CTX", NaN-count claims. |
 | 2 | Fixed | Site-level split (AN-002), rerun nb09b; all headline numbers moved to it; R2 tightened and passes. DenseNet-161 not rerun (stated). |
-| 3 | **Open** | Class codes `fsg`/`fse`/`fss` still from the HF mapping file. To check against Table 2 of Wilhelm et al. 2020 (Axel's task 3), with quote and page in `evidence/`. |
+| 3 | Fixed (24/11) | Checked against Table 2 (authors' repo image) + visual check of 8 patches per class: `evidence/class_codes_check.md`. One-sample count discrepancy in the table logged there. |
 | 4 | Fixed | 80/min sourced (Curdt & Fleck 2015, §2.1). Both references completed. Knutsen DOI corrected (202140767). |
 | 5 | Fixed | R5 = "Fail as written" + conditions; waiver W-01 written in `00_CADRAGE.md`. |
 | 6 | Fixed | §2 now gives the dated history of what was fixed when; R3/R5 rows of `00_CADRAGE.md` updated. |
@@ -44,7 +44,6 @@
 
 ## Still open before publication
 
-1. #3 class codes (blocking).
-2. Rebuild the demo on the site split.
-3. Code fixes #16 (generators) and #23 (tie-break), or keep them as stated limitations.
-4. A second independent review of v0.2.
+1. Rebuild the demo on the site split.
+2. Code fixes #16 (generators) and #23 (tie-break), or keep them as stated limitations.
+3. A second independent review of v0.2.
