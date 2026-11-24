@@ -1,6 +1,6 @@
 # Which images should a Mars orbiter send home first? A 1.5 MB triage network, two data leaks, and radiation
 
-**Draft v0.3 — 24 Nov 2026.** Axel Philippe. v0.2: headline numbers moved to the site-level split (AN-002, notebook 09b) and fixes for review v0.1. v0.3: fixes for review v0.2 (`docs/REVIEW_v0.2.md`; status in `docs/REVIEW_v0.2_STATUS.md`). The R6 reproduction run (notebook 10) is running; its result will be added.
+**Draft v0.3 — 24 Nov 2026.** Axel Philippe. v0.2: headline numbers moved to the site-level split (AN-002, notebook 09b) and fixes for review v0.1. v0.3: fixes for review v0.2 (`docs/REVIEW_v0.2.md`; status in `docs/REVIEW_v0.2_STATUS.md`) and the R6 reproduction run (notebook 10, `kaggle_nb10_v1_results.md`). Not yet re-reviewed.
 
 **Traceability (R7).** Measured numbers name their file in `docs/evidence/`. Numbers from the literature are listed, with location in the source, in `docs/evidence/literature_sources.md`. Numbers we computed rather than measured are marked *(computed)*; statements we inferred are marked *(inferred)*.
 
@@ -12,7 +12,7 @@ Four findings:
 
 1. **The published benchmark leaks, twice.** Every DoMars16k test patch comes from a CTX image that also supplies training patches. Re-splitting by source image lowers DenseNet-161 from 93.8 % to 84.3 %. That split still leaked: the same places on Mars, probably imaged twice (same site tag), were in training and test. Re-splitting by site lowers MobileNetV3-Small from 82.8 % to 75.9 %; part of this drop may come from a harder test set rather than the leak.
 2. **The triage beats a random order by a wide margin.** On the site-level test split (1,603 patches, 15.3 % slope landforms), sending the model's top 20 % delivers 92.8 ± 2.9 % of the slope landforms; a random order delivers 20 %.
-3. **Radiation tolerance depends on number format and memory scrubbing** (scrubbing = rewriting the weights from a protected copy). Raw FP32 weights collapse after about 50 bit-flips (source-image split). With INT8 or range-clipped weights, the loss stays ≤ 1 point at quiet-Sun upset rates with daily scrubbing, and on the worst day in SOHO's record (14 Jul 2000) with hourly scrubbing. With 12 h or 24 h scrubbing on that day, the requirement fails (losses of 1.1 to 2.3 points). Intervals of 2 to 11 h were not measured. The rates are derived from SOHO's 1990s memory at L1, not measured in Mars orbit, and assume weights stored without error correction between scrubs.
+3. **Radiation tolerance depends on number format and memory scrubbing** (scrubbing = rewriting the weights from a protected copy). Raw FP32 weights collapse after about 50 bit-flips (source-image split). With INT8 or range-clipped weights, the loss stays ≤ 1 point at quiet-Sun upset rates with daily scrubbing, and on the worst day in SOHO's record (14 Jul 2000, day average) with hourly scrubbing. At that day's peak hour, INT8 sits at the edge of the threshold: it passed in one run and failed in the rerun. With 12 h or 24 h scrubbing on that day, the requirement fails (losses of 1.1 to 2.3 points). Intervals of 2 to 11 h were not measured. The rates are derived from SOHO's 1990s memory at L1, not measured in Mars orbit, and assume weights stored without error correction between scrubs.
 4. **Fault-aware training showed no detectable effect** in the one configuration we tested; the gain we first saw was matched by the same extra INT8 epochs without flips.
 
 ## 1. Problem
@@ -32,8 +32,8 @@ Such a model must also survive radiation. Galactic cosmic rays and solar particl
 | R3 | Triage beats a random order | recall of priority landforms ≥ 0.8 at a 20 % budget | **Pass**: 0.928 ± 0.029, site split, baseline INT8, no flips (`kaggle_nb09b_v1_results.md`) |
 | R4 | Fits an on-board budget | ≤ 5 MB INT8 weights | **Pass (estimate)**: 1.53 MB at 1 byte per parameter; about 1.6 MB if biases and batch-norm stay FP32 as in the fault model; not a serialised file, activations not counted (`fault_model_counts.md`) |
 | R5 | Radiation robustness | ≤ 1 pt accuracy loss at the Mars-orbit upset rate over one scrub interval | **Fail as written** (storm day, 12 h / 24 h scrub). **Pass**: quiet Sun + daily scrub; storm day + hourly scrub. Waiver W-01 (`00_CADRAGE.md`) |
-| R6 | Reproducibility | a fresh run reproduces headline numbers within their CI | **Pending**: fresh run of notebook 09b launched 24/11 (notebook 10, Kaggle `notebookef61938627` version 2). Already shown: E4 per-seed accuracies identical in nb01 and nb02 (source-image split) |
-| R7 | Traceability | every number names its source or artifact | **Pending**: measured numbers in `docs/evidence/`, literature in `literature_sources.md`; run environment and per-seed values to be added from notebook 10 |
+| R6 | Reproducibility | a fresh run reproduces headline numbers within their CI | **Pass**: rerun of 09b (notebook 10, different software environment) gives E4' 75.98 ± 2.96 % and recall@20 90.48 ± 5.58 %, both inside the 09b intervals (`kaggle_nb10_v1_results.md`). Not bit-identical. Phase D verdicts reproduce in 22 of 24 cells; the 2 that flip are INT8 at the storm peak hour (§6.5) |
+| R7 | Traceability | every number names its source or artifact | **Pass (pending re-review)**: measured numbers in `docs/evidence/`, literature in `literature_sources.md`, environment of the rerun logged. Notebooks 04 and 09b recorded no versions |
 
 The method (numbered requirements, dated waivers, anomaly reports) follows the NASA Systems Engineering Handbook (NASA 2016). **When each threshold was fixed.** R1, R2, R3 (threshold 0.8 at 20 %) and R4 were written on 20 Nov, before any training. Two free parameters were chosen after seeing data:
 
@@ -78,7 +78,9 @@ On the source-image split, MobileNetV3-Small is 1.5 points below DenseNet-161 wi
 
 **Priority classes.** Gullies (`fsg`), slope streaks (`fse`) and mass wasting (`fss`), the paper's slope landforms. HiRISE monitoring shows present-day activity in gullies and other slopes (Dundas et al. 2015; Dundas et al. 2021), which is why they are worth sending first. The codes were checked against Table 2 of Wilhelm et al. (read from the authors' repository) and by looking at random patches of each class (`class_codes_check.md`). Table 2 gives 1,074 and 1,073 samples for slope streaks and mass wasting; the archive holds 1,073 and 1,074. The images match the names, so we read this as a one-sample discrepancy in the table; both classes are in the priority set either way.
 
-**Result on the site split** (`kaggle_nb09b_v1_results.md`, baseline INT8, no flips): 245 of 1,603 test patches are priority (15.3 %, `site_test_reuse.json`). At a 20 % budget, recall = **92.8 ± 2.9 %** (random: 20 %; best possible: 100 %, since 20 % > 15.3 %). With only 245 priority patches from a few sites, the binomial error alone is ±3.2 points; R3 passes with a margin of about 13 points. Reaching 90 % recall needs 17.0 to 18.7 % of the downlink (clean FP32 baseline, 3 seeds).
+**Result on the site split** (`kaggle_nb09b_v1_results.md`, baseline INT8, no flips): 245 of 1,603 test patches are priority (15.3 %, `site_test_reuse.json`). At a 20 % budget, recall = **92.8 ± 2.9 %** (random: 20 %; best possible: 100 %, since 20 % > 15.3 %). With only 245 priority patches from a few sites, the binomial error alone is ±3.2 points; R3 passes with a margin of about 13 points. Reaching 90 % recall needs 17.0 to 18.7 % of the downlink (clean FP32 baseline, 3 seeds); 16.6 to 19.3 % in the rerun (`kaggle_nb10_v1_results.md`).
+
+**Per-class accuracy** (rerun, `kaggle_nb10_v1_results.md`): slope streaks (`fse`), a priority class, are classified correctly only 27 % of the time (49 test patches from 4 sites); gullies 67 %, mass wasting 72 %. The triage score adds the three priority probabilities, so a slope streak taken for another slope landform still ranks high *(inferred; we did not measure recall per priority class)*.
 
 **What this does and does not show.** The test patches are curated, labelled 200 × 200 px crops. We measured neither recall at a budget equal to the prevalence nor precision, and we did not test a raw image stream with unlabelled or mixed terrain.
 
@@ -166,12 +168,14 @@ Accuracy loss in points against the same model without flips (FP32 clipped vs cl
 
 Source: `kaggle_nb09b_v1_results.md`. The same pattern held on the source-image split (`kaggle_nb06_v1_results.md`).
 
+**Rerun (notebook 10, `kaggle_nb10_v1_results.md`).** The same 24 cells give the same verdict in 22 cases. The exceptions are INT8 at the storm peak hour: upper bounds 1.06 (baseline) and 1.13 (recipe), against 0.94 and 0.59 in notebook 09b. Clipped FP32 passes at the peak hour in both runs (upper bounds ≤ 0.92). At 12 h, three of the eight point estimates fall below 1 point in the rerun (0.64 to 0.86); the verdict stays "fail". So the 1-point crossing for INT8 lies close to the peak-hour rate, not well above it.
+
 **Reading.**
 - At 12 h, every point estimate is above 1 point (1.06 to 1.47), but no lower bound is. At 24 h, 3 of the 4 lower bounds are above 1 point.
 - Triage recall at 20 % stays between 90.8 % and 93.5 % in every scenario, above the R3 threshold. Ranking appears to tolerate damage that already costs accuracy; we did not test why.
 - **Sensitivity.** The 1-point crossing lies between 2.2e-6 (all pass) and 1.1e-5 (all fail). The quiet-Sun scenarios stay measured passes for a memory up to 2.6 times more sensitive than SOHO's (solar minimum; an upper bound on the true margin, since the solar-minimum count is a floor) or 6.7 times (toward solar maximum). Failures were measured at 12.7 and 33 times; above that, failure assumes the loss keeps growing with the bit error rate *(inferred)*. Between these, we did not measure.
 
-**R5 verdict.** As a condition: with INT8 or clipped weights, R5 holds with daily scrubbing in quiet conditions and hourly scrubbing on the worst day in SOHO's record. As the requirement was written (one scrub interval, any condition), R5 **fails** on that day with 12 h or 24 h scrubbing, with losses of 1.1 to 2.3 points (0.06 to 1.32 points above the threshold). Scrub intervals between 1 h and 12 h were not measured. The waiver (W-01, `docs/00_CADRAGE.md`) records why we proceed.
+**R5 verdict.** As a condition, in both runs: with INT8 or clipped weights, R5 holds with daily scrubbing in quiet conditions and hourly scrubbing at the average rate of the worst day in SOHO's record. At that day's peak hour, only clipped FP32 passes in both runs; INT8 is borderline (pass, then fail). As the requirement was written (one scrub interval, any condition), R5 **fails** on that day with 12 h or 24 h scrubbing, with losses of 1.1 to 2.3 points (0.06 to 1.32 points above the threshold). Scrub intervals between 1 h and 12 h were not measured. The waiver (W-01, `docs/00_CADRAGE.md`) records why we proceed.
 
 ## 7. Demonstration (phase E)
 
@@ -197,7 +201,7 @@ All runs were executed on Kaggle from notebooks in `notebooks/`; each evidence f
 - E4 on the source-image split gave identical per-seed accuracies in notebooks 01 and 02 (84.08 / 82.29 / 82.05 %). Notebooks 04 and 05 report the identical mean.
 - The site split was rebuilt on Kaggle with the same md5 as the repository copy (`89d518e554e281e360e62b130571defc`).
 
-Not reproduced: E1–E3, the triage figures, the fault figures, and every site-split number (one run, nb09b). Data: Zenodo record 4291940, archive md5 checked in each notebook (`6457e1fa…`). Source-image split md5: `7f132a537d31c456c9b75cae6fc8fd22`.
+Site split: notebook 10 reran notebook 09b in a different environment (Python 3.10.12, torch 2.0.0, 2 × T4) and reproduced E4' and recall@20 within the 09b intervals, with different per-seed values. Not reproduced: E1–E3, the source-image triage and fault figures. Data: Zenodo record 4291940, archive md5 checked in each notebook (`6457e1fa…`). Source-image split md5: `7f132a537d31c456c9b75cae6fc8fd22`.
 
 ## References
 

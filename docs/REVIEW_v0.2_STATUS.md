@@ -4,9 +4,9 @@
 
 | # | Status | What was done |
 | --- | --- | --- |
-| 1 | Waiting | R6 = "Pending"; fresh run of 09b launched (notebook 10). If it reproduces within CI → Pass; else Fail + waiver. |
-| 2 | Fixed / waiting | (a) "10 to 100×" removed (no source found); (b) radio delay sourced (NASA Mars Relay Network); (c) Monte Carlo noise stated as the measured 1.5-pt move between two runs; (d) §9 states only recorded versions; notebook 10 logs versions and GPU; (e) budget label fixed. R7 = "Pending" until notebook 10 evidence is in. |
-| 3 | Waiting | Demo wording fixed in `demo/template.html` and `src/demo_export.py`; site-split export is part of notebook 10; then rebuild with `demo/build.py`. |
+| 1 | Fixed (24/11 16:10) | Notebook 10 reproduced E4' and recall@20 inside the 09b CI → R6 Pass. Phase D: 22/24 verdicts reproduce; INT8 storm peak hour flips (reported). |
+| 2 | Fixed / waiting | (a) "10 to 100×" removed (no source found); (b) radio delay sourced (NASA Mars Relay Network); (c) Monte Carlo noise stated as the measured 1.5-pt move between two runs; (d) §9 states only recorded versions; notebook 10 logs versions and GPU; (e) budget label fixed. Notebook 10 logged environment, run time and per-seed values → R7 Pass (pending re-review). |
+| 3 | Waiting | Site-split demo data exported by notebook 10 (`demo_site.json`, md5 6a23c28f…); file still on Kaggle, rebuild with `demo/build.py` once downloaded. |
 | 4 | Fixed | "probably imaged twice (same site tag)"; attribution marked inferred; small test set (23 CTX, 17 sites, class shares 4–18 %) stated. Per-class accuracy comes from notebook 10. |
 | 5 | Fixed | Recall binomial ±3.2 pts; clustering in 17 sites stated; intervals called optimistic. |
 | 6 | Fixed | `fse` added after the misread; `fsf` dropped by choice. |
