@@ -6,7 +6,7 @@
 
 | # | Status | What was done |
 | --- | --- | --- |
-| 1 | Fixed | Header rewritten. Literature numbers listed in `evidence/literature_sources.md`; weight and flip counts in `evidence/fault_model_counts.md` (flip counts now labelled *expected*, not measured); split checks and test-set reuse in `evidence/site_split_check.json`, `old_split_site_check.json`, `site_test_reuse.json`. R7 verdict: "not yet met". Removed: "five independent runs", "160 shared CTX", NaN-count claims. |
+| 1 | Fixed | Header rewritten. Literature numbers listed in `evidence/literature_sources.md`; weight and flip counts in `evidence/fault_model_counts.md` (flip counts now labelled *expected*, not measured); split checks and test-set reuse in `evidence/site_split_check.json`, `old_split_site_check.json`, `site_test_reuse.json`. R7 verdict: see REVIEW_v0.2_STATUS.md (pending notebook 10). Removed: "five independent runs", "160 shared CTX", NaN-count claims. |
 | 2 | Fixed | Site-level split (AN-002), rerun nb09b; all headline numbers moved to it; R2 tightened and passes. DenseNet-161 not rerun (stated). |
 | 3 | Fixed (24/11) | Checked against Table 2 (authors' repo image) + visual check of 8 patches per class: `evidence/class_codes_check.md`. One-sample count discrepancy in the table logged there. |
 | 4 | Fixed | 80/min sourced (Curdt & Fleck 2015, §2.1). Both references completed. Knutsen DOI corrected (202140767). |
