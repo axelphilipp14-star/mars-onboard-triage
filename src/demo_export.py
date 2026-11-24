@@ -1,7 +1,7 @@
 """Phase E: export the data for the replay demo (real test images, real model outputs).
 
-Takes the flight model (E4 recipe, INT8 weights), a sample of held-out test patches
-(leak-free split), and runs it under a few sourced radiation scenarios, one seeded trial each.
+Takes the flight model (E4 recipe, INT8 weights), a sample of test-split patches
+(site-level split), and runs it under a few sourced radiation scenarios, one seeded trial each.
 Writes demo.json: per image a small JPEG (base64), the true class, and for each scenario
 the predicted class and the priority score used to order the downlink queue.
 
@@ -32,8 +32,8 @@ B = 2 ** 31
 SCENARIOS = [  # (id, label, format, BER) — BER from SOHO SSR counts (arXiv:1505.07952), per bit = SEU/min * min / 2^31
     ("clean", "No radiation", "int8", 0.0),
     ("quiet_1d", "Quiet Sun, memory scrubbed daily", "int8", 1.3 * 1440 / B),
-    ("storm_1h", "Worst storm day (14 Jul 2000), scrubbed hourly", "int8", 33 * 60 / B),
-    ("storm_24h", "Worst storm day, scrubbed once a day", "int8", 33 * 1440 / B),
+    ("storm_1h", "Worst day in SOHO's record (14 Jul 2000), scrubbed hourly", "int8", 33 * 60 / B),
+    ("storm_24h", "Same day, scrubbed once a day", "int8", 33 * 1440 / B),
     ("fp32_storm_1h", "Same storm, hourly scrub, unprotected FP32 weights", "fp32", 33 * 60 / B),
 ]
 
@@ -99,8 +99,8 @@ def main():
         model=f"{a.model}, E4 + 10 epochs with INT8 weights (recipe), INT8 weights in flight",
         n_images=len(per_img), n_priority=sum(d["priority"] for d in per_img),
         priority_classes=[f"{c} ({NAMES[c]})" for c in a.priority.split(",")],
-        data="DoMars16k test patches, leak-free split (one CTX source image per split). Wilhelm et al., Remote Sensing 2020, doi:10.3390/rs12233981, CC BY 4.0",
-        rates="Upset rates from SOHO SSR counts at L1 (arXiv:1505.07952); per bit computed by us; GCR at Mars ~ interplanetary (Knutsen et al., A&A 2021)",
+        data="DoMars16k test-split patches, site-level split (CTX images of the same place on Mars kept in one split). Wilhelm et al., Remote Sensing 2020, doi:10.3390/rs12233981, CC BY 4.0. Thumbnails 96 x 96 px redistributed under CC BY 4.0",
+        rates="Upset rates derived from the 1990s memory of SOHO at L1 (Curdt & Fleck, arXiv:1505.07952), not measured in Mars orbit; per bit computed by us; weights assumed stored without error correction between scrubs",
         note="One seeded random trial per scenario (the campaign averages 3 seeds x 200 trials).",
         names=NAMES), scenarios=scen_out, images=per_img)
     Path(a.out).write_text(json.dumps(out))
