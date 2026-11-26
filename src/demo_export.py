@@ -96,7 +96,7 @@ def main():
 
     out = dict(meta=dict(
         title="Mars on-board triage — replay demo",
-        model=f"{a.model}, E4 + 10 epochs with INT8 weights (recipe), INT8 weights in flight",
+        model=f"{a.model}, E4′ (site split) + 10 epochs with INT8 weights (recipe), INT8 weights in flight",
         n_images=len(per_img), n_priority=sum(d["priority"] for d in per_img),
         priority_classes=[f"{c} ({NAMES[c]})" for c in a.priority.split(",")],
         data="DoMars16k test-split patches, site-level split (CTX images of the same place on Mars kept in one split). Wilhelm et al., Remote Sensing 2020, doi:10.3390/rs12233981, CC BY 4.0. Thumbnails 96 x 96 px redistributed under CC BY 4.0",
