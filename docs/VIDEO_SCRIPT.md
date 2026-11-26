@@ -98,3 +98,26 @@ Sources: Wilhelm et al. 2020 (DoMars16k, 93.62); `kaggle_nb01_v1_results.md` (93
 | So the result isn't "it survives radiation". It's a rule: scrub often enough for the solar weather. | The rule written in a box. |
 
 Sources: `kaggle_nb09b_v1_results.md`, `kaggle_nb10_v1_results.md` (recall, per-class, phase D); `kaggle_nb02_v1_results.md` (FP32 4.7 pts at ~5 flips, 41 % at ~50); `demo_site.json` (41 flips, 297/300); Curdt & Fleck 2015, arXiv:1505.07952 (SOHO counts, 80/min); `kaggle_nb05_v1_results.md` (flip training).
+
+## Sequence 6 — What this does and doesn't prove (9:00–10:30, ~210 words)
+
+| Narration | On screen |
+| --- | --- |
+| Before you take any of this to an orbiter, here's what it doesn't prove. | A chalk list titled "LIMITS" starts writing. |
+| One: the radiation rates come from SOHO's memory from the 1990s, near the Sun, not around Mars. A newer chip could be more or less sensitive. For the 8-bit model, there's almost no margin: a chip just a little more sensitive than SOHO's could already break my requirement. | "1. Rates: SOHO, not Mars" · "margin ≈ 0". |
+| Two: the flips are simulated. I never ran the model on real space hardware, and I assumed the memory has no built-in error correction. | "2. Simulated, no real chip". |
+| Three: the honest test set is small: 23 big pictures from 17 places. Numbers from so few places can move a lot. | "3. 23 images · 17 places". |
+| Four: "same place" was a guess from the coordinates in the file names. I didn't check the real outlines of each picture. | "4. Same place = guessed". |
+| And five: I tested scrubbing every hour, every 12 hours and every day. What happens in between, I don't know. | "5. 2–11 h: not tested". |
+| None of this makes the result wrong. It sets where it stops. | The list gets a frame. |
+
+## Sequence 7 — Close (10:30–11:15, ~100 words)
+
+| Narration | On screen |
+| --- | --- |
+| So, can a tiny AI choose what a Mars orbiter sends home first? On an honest test, it gets nine slope images out of ten through, using a fifth of the antenna. | The sorted queue again; most glowing tiles through the gate. |
+| Can it survive radiation? Only with a rule: 8-bit weights or clipped weights, and memory scrubbed as often as the solar weather demands. | The rule box from sequence 5. |
+| And the most useful thing I found might be the check itself: a test that looks honest can still leak, twice. | "93.8 → 84.3 → 75.9". |
+| The code, the report and every number are linked below. If you work on AI on board spacecraft, I'd love to know what I got wrong. | Repository and report links in chalk; fade to black. |
+
+Sources: `docs/REPORT.md` v0.4 §§ 3, 6.5, 8 (limits); `00_CADRAGE.md` W-01 (INT8 margin 1.06×); `site_test_reuse.json` (23 CTX images, 17 site groups).
