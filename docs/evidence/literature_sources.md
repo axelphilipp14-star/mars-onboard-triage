@@ -18,3 +18,5 @@ Each number quoted in `docs/REPORT.md` that is not our own measurement. Checked 
 | Present-day slope activity on Mars (gullies, slope streaks, mass wasting) reviewed | Dundas et al. 2021, "Active Mars: A dynamic world", JGR Planets 126, e2021JE006876, doi:10.1029/2021JE006876 | review | checked (existence and scope; not each landform's section) |
 | One-way Earth–Mars radio delay about 3 to 22 minutes (54.6 to 400.2 million km) | NASA, Mars Relay Network page, science.nasa.gov | text | checked 24/11 |
 | Device sensitivity spread ("10 to 100×" in v0.2) | none found | — | **removed** from the report in v0.3 (not quantified) |
+| DoMars16k authors at the Image Analysis Group, TU Dortmund University | Crossref record of doi:10.3390/rs12233981 | author affiliations | checked 26/11 (script fact-check) |
+| SOHO launched 2 Dec 1995, located at L1 (~1.5 million km from Earth toward the Sun) | The Register, 3 Dec 2024 (news, secondary) | text | checked 26/11; confidence medium (secondary source); mission status in Nov 2026 not confirmed |
