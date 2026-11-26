@@ -65,3 +65,36 @@ Sources: McEwen et al. 2007 (28 Gb, 6 s); NASA JPL 2010 (100 Tb, 4 years); NASA 
 | So, with an honest test, does the sorting still work? | Cut to sequence 4. |
 
 Sources: Wilhelm et al. 2020 (DoMars16k, 93.62); `kaggle_nb01_v1_results.md` (93.80, 84.29); `leakage_original_split.json` (1,614, 195 overlaps); `kaggle_nb09b_v1_results.md` (82.81 → 75.88); Dundas et al. 2015 (gully activity).
+
+## Sequence 4 — Does the sorting work? (5:00–6:45, ~240 words)
+
+| Narration | On screen |
+| --- | --- |
+| With the honest test, the model gets about three images out of four right. That's not great for naming terrain. But naming isn't the job. Sorting is. | "75.9 %" small; the word SORT written large. |
+| In the test set, about 15 % of the images are slopes, the ones we want first. Now imagine the antenna only has room for one image in five. | 1,603 tiles; 245 glow. A gate opens for the first 20 %. |
+| Send them in random order, and you get about 20 % of the slope images. One in five. Most of the good stuff waits. | Random queue: few glowing tiles pass the gate. "20 %" |
+| Send them in the model's order, and 92.8 % of the slope images make it through. When I ran everything again from scratch, I got 90.5 %. Either way, nine out of ten. | Sorted queue: almost all glowing tiles pass. "92.8 % · rerun 90.5 %" |
+| Flip it around: to get 90 % of the slopes home, you need to send only 17 to 19 % of the images, instead of 90 % of everything. | A slider stops at ~18 %. |
+| But there's a weak spot. Of my three slope types, the model recognises slope streaks only 27 % of the time. | Slope-streak tile with "27 %" in chalk. |
+| The sorting still works, probably because when it gets a streak wrong, it mistakes it for another slope, so the score stays high. I didn't measure that directly. So treat it as a guess. | Streak tile labelled "gully?", still near the front of the queue; "(guess)" written small. |
+| So, on the ground, in a clean computer, it works. | A tick next to SORT. |
+| But a computer around Mars is not clean. | The chip in the orbiter; first specks of light hit it. |
+
+## Sequence 5 — Space flips bits (6:45–9:00, ~310 words)
+
+| Narration | On screen |
+| --- | --- |
+| Out there, particles from the Sun and from deep space hit the spacecraft all the time. When one hits a memory chip, it can flip a bit: a 0 becomes a 1. | A particle streaks in; one digit in a row of 0s and 1s flips. |
+| The model is just numbers stored in memory. Flip the wrong bit, and one of those numbers changes. | A weight "0.031" turns into an enormous number. |
+| Normally the weights are stored in a format called 32-bit floating point. Some of its bits control the size of the number. Flip one of those, and a tiny weight can become astronomically large. | The 32 bits drawn; the exponent bits highlighted; "× 2¹²⁸". |
+| In my tests, about five random flips already cost a few points. About fifty flips, and accuracy collapsed to 41 %. In the demo, one run with 41 flips broke 297 images out of 300. | Accuracy line falling. Grid of tiles turning red. |
+| There are two fixes. Store each weight as an 8-bit integer instead: the worst possible flip moves a weight by a limited amount. Or keep the 32-bit format but clip every weight back into its normal range. | An 8-bit box with a ruler showing a bounded jump; a clamp on a weight. |
+| How many flips should we expect? Nobody publishes flip counts for memory in orbit around Mars. So I used the closest record I could find: SOHO, a space telescope watching the Sun since the 1990s, which logged how often its memory flipped. | SOHO sketch; a counter ticking. |
+| Its worst day was the 14th of July 2000, a huge solar storm: up to 80 flips a minute at the peak. | "14 Jul 2000 · 80 / min" with a flare. |
+| The fix that matters is scrubbing: regularly rewriting the weights from a protected copy, erasing the flips. | A wiper sweeps the memory clean. |
+| In quiet conditions, scrubbing once a day is enough. On that storm day, scrubbing every hour keeps the loss under one point. At the very peak of the storm, the 8-bit model passed in one run and failed in the other. It's on the edge. | Three clocks: 1 day ✔, 1 hour ✔, peak hour "?". |
+| And if you scrub only every 12 or 24 hours on that day, my requirement fails. The model loses up to about two and a half points. | 12 h and 24 h clocks with crosses. |
+| I also tried training the model with flips injected, hoping it would learn to resist. It didn't help: the same extra training without flips did just as well. | "flip training: no gain". |
+| So the result isn't "it survives radiation". It's a rule: scrub often enough for the solar weather. | The rule written in a box. |
+
+Sources: `kaggle_nb09b_v1_results.md`, `kaggle_nb10_v1_results.md` (recall, per-class, phase D); `kaggle_nb02_v1_results.md` (FP32 4.7 pts at ~5 flips, 41 % at ~50); `demo_site.json` (41 flips, 297/300); Curdt & Fleck 2015, arXiv:1505.07952 (SOHO counts, 80/min); `kaggle_nb05_v1_results.md` (flip training).
