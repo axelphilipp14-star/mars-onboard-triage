@@ -89,11 +89,11 @@ Sources: Wilhelm et al. 2020 (DoMars16k, 93.62); `kaggle_nb01_v1_results.md` (93
 | Normally the weights are stored in a format called 32-bit floating point. Some of its bits control the size of the number. Flip one of those, and a tiny weight can become astronomically large. | The 32 bits drawn; the exponent bits highlighted; "× 2¹²⁸". |
 | In my tests, about five random flips already cost a few points. About fifty flips, and accuracy collapsed to 41 %. In the demo, one run with 41 flips broke 297 images out of 300. | Accuracy line falling. Grid of tiles turning red. |
 | There are two fixes. Store each weight as an 8-bit integer instead: the worst possible flip moves a weight by a limited amount. Or keep the 32-bit format but clip every weight back into its normal range. | An 8-bit box with a ruler showing a bounded jump; a clamp on a weight. |
-| How many flips should we expect? Nobody publishes flip counts for memory in orbit around Mars. So I used the closest record I could find: SOHO, a space telescope watching the Sun since the 1990s, which logged how often its memory flipped. | SOHO sketch; a counter ticking. |
+| How many flips should we expect? I couldn't find a per-bit flip rate measured around Mars that I could use directly. So I used the closest record I could find: SOHO, a space telescope watching the Sun since the 1990s, which logged how often its memory flipped. | SOHO sketch; a counter ticking. |
 | Its worst day was the 14th of July 2000, a huge solar storm: up to 80 flips a minute at the peak. | "14 Jul 2000 · 80 / min" with a flare. |
 | The fix that matters is scrubbing: regularly rewriting the weights from a protected copy, erasing the flips. | A wiper sweeps the memory clean. |
 | In quiet conditions, scrubbing once a day is enough. On that storm day, scrubbing every hour keeps the loss under one point. At the very peak of the storm, the 8-bit model passed in one run and failed in the other. It's on the edge. | Three clocks: 1 day ✔, 1 hour ✔, peak hour "?". |
-| And if you scrub only every 12 or 24 hours on that day, my requirement fails. The model loses up to about two and a half points. | 12 h and 24 h clocks with crosses. |
+| And if you scrub only every 12 or 24 hours on that day, my requirement fails. The model loses up to about two and a half points on average. | 12 h and 24 h clocks with crosses. |
 | I also tried training the model with flips injected, hoping it would learn to resist. It didn't help: the same extra training without flips did just as well. | "flip training: no gain". |
 | So the result isn't "it survives radiation". It's a rule: scrub often enough for the solar weather. | The rule written in a box. |
 
