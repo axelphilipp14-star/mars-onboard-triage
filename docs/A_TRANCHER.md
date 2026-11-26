@@ -14,3 +14,4 @@ Mis à jour : 22/11/2026. Rien n'est bloqué en attendant : le travail continue 
 - 2026-11-23 14:58 — #2 : les deux à la fois — présenté comme une **condition** (tient en tempête si la mémoire est nettoyée toutes les heures) **et** comme un **échec** de l'exigence telle qu'écrite (nettoyage 12 h / 24 h : perte 1,0–2,4 pts > 1 pt).
 - 2026-11-23 14:58 — #3 : le tri d'abord, la fuite en rebondissement vers le premier tiers.
 - 2026-11-23 14:58 — #4 : Axel autorise l'accès en écriture GitHub pour pousser.
+- 2026-11-26 21:16 — Vidéo : 10-12 min, narration voix ElevenLabs « Eric ».
