@@ -1,6 +1,6 @@
 # mars-onboard-triage
 
-**Status: published 2 Dec 2026.** Numbers below use the site-level split (24 Nov). Three independent reviews done (latest: `docs/REVIEW_v0.3.md`); fixes in report v0.4. Video walkthrough: link coming on YouTube.
+**Status: published 2 Dec 2026.** Numbers below use the site-level split (24 Nov). Three independent reviews done (latest: `docs/REVIEW_v0.3.md`); fixes in report v0.4. **Video walkthrough (10 min): https://youtu.be/ssa2I2WYtgk**
 
 ## What this is
 
